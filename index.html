@@ -235,6 +235,8 @@ input.n{text-align:right}
 .vil-fix{border-left-color:var(--rd-fixa,#4c6ef5)}.vil-var{border-left-color:var(--rd-desp,#e8590c)}.vil-cv{border-left-color:#e0a41c}
 .vil-h{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;margin-bottom:6px}.vil-h h3{margin:0;font-size:16px}
 .vil-tot{display:flex;flex-direction:column;align-items:flex-end;gap:1px;font-size:12.5px;color:var(--muted)}.vil-tot b{font-family:var(--f-num);font-size:16px}
+.estr-med{background:var(--surface-2);font-weight:600}.estr-t th.estr-med small{font-weight:400}.estr-t tr.estr-tot td{background:var(--accent-soft);font-weight:700}.estr-t tr.estr-tot td.estr-med{background:var(--accent-soft)}
+.estr-mo{margin-top:12px}.estr-mo summary{cursor:pointer;font-weight:600;color:var(--accent);padding:6px 0}
 .eq-h{margin:14px 0 6px;font-size:15px}.eq-h .hint{font-weight:400;margin-left:6px}.eq-t td .cell-sub{font-size:11px}
 .vil-cur{background:#fff8e1}.vil-t th.vil-cur{color:#7a5a00}.vil-curtot{margin-top:4px;padding:3px 8px;border-radius:8px;background:#fff8e1;color:#4a3b10;font-size:12px}.vil-curtot b{font-family:var(--f-num);font-size:13px}
 .vil-alerta{margin:4px 0 8px;padding:8px 12px;border-radius:10px;background:#fff4d6;border:1px solid #f1d27a;font-size:13px;color:#4a3b10}
@@ -996,6 +998,54 @@ function equipeSecao(){ const h=hoje().slice(0,7), INI=dadosIni(); let ref=F.eqR
 CHG.eqRef=el=>{ F.eqRef=el.value; render(); };
 CHG.eqHoras=el=>{ const v=parseNum(el.value); if(!(v>0)){ toast('Informe as horas por mês.'); render(); return; } S.cfg.equipe=Object.assign({},S.cfg.equipe||{},{horas:v}); salvarDoc('geral'); render(); };
 
+/* ===== Dashboard: despesas fixas — estrutura (fixo/fixo) × mão de obra, para projeção ===== */
+F.estrRef=null;
+const MO_RE=/SALARI|ADIANT|FERIAS|13|DECIMO|VALE.?TRANSP|VALE.?ALIMENT|ALIMENTACAO FUNC|HORAS? EXTRA|EXTRAS|RESCIS|FGTS|INSS|PRO.?LABORE|COMISS|GRATIF|BONIF|PLANO DE SAUDE|UNIFORME|EPI\b|MAO DE OBRA/;
+const ehMO=(c,g,k)=>k==='cmo'||/PESSOAL|MAO DE OBRA/.test(norm(g.nome))||MO_RE.test(norm(c.nome));
+function estrDados(ref){ const T=tratPE(), INI=dadosIni(), cur=hoje().slice(0,7); const ms=[]; for(let i=5;i>=0;i--){ const x=ymAdd(ref,-i); if(x>=INI) ms.push(x); } const nF=ms.length; if(ref<cur) ms.push(cur);
+  const VC={}, Vy=y=>VC[y]||(VC[y]=valoresPorConta(y,'comp')), val=(id,x)=>Math.round(((Vy(+x.slice(0,4))[id]||[])[+x.slice(5,7)-1]||0)*100)/100;
+  const estr=[], mo=[];
+  ORDEM.filter(sc=>SECOES[sc].nat==='P' && sc!=='distrib' && sc!=='prov').forEach(sc=>gruposDe(sc).forEach(g=>g.contas.forEach(c=>{ const k=classeDe(c,g); if(!k||T[k]!=='F') return;
+    const v=ms.map(x=>val(c.id,x)); if(!v.some(Boolean)) return; (ehMO(c,g,k)?mo:estr).push({id:c.id, nome:c.nome, grupo:g.nome, v}); })));
+  const rec=ms.map(x=>{ let r=0; gruposDe('receita').forEach(g=>g.contas.forEach(c=>r+=val(c.id,x))); return r; });
+  const soma=ls=>ms.map((_,i)=>ls.reduce((a,x)=>a+x.v[i],0)), media=v=>nF?v.slice(0,nF).reduce((a,b)=>a+b,0)/nF:0;
+  estr.sort((a,b)=>media(b.v)-media(a.v)); mo.sort((a,b)=>media(b.v)-media(a.v));
+  return {ms, nF, cur:ms.length>nF, estr, mo, tE:soma(estr), tM:soma(mo), rec, media}; }
+let ESTR_CACHE=null;
+ACT.estrDet=el=>{ if(!ESTR_CACHE) return; const D=ESTR_CACHE, i=+el.dataset.i, ym=D.ms[i], ano=+ym.slice(0,4), m=+ym.slice(5,7)-1, t=el.dataset.t;
+  const ids= t==='E'?D.estr.map(x=>x.id) : t==='M'?D.mo.map(x=>x.id) : t==='F'?D.estr.concat(D.mo).map(x=>x.id) : [el.dataset.id];
+  const nome= t==='E'?'Despesas fixas de estrutura (sem mão de obra)' : t==='M'?'Mão de obra e encargos' : t==='F'?'Despesas fixas (total)' : (D.estr.concat(D.mo).find(x=>x.id===el.dataset.id)||{}).nome;
+  abrirDetalhe(nome, t==='R'?itensDRE({secoes:['receita']},ano,m,m,'comp'):itensDRE({contas:ids},ano,m,m,'comp'), `${MESES[m]}/${ano} · por competência`); };
+function estrSecao(){ const h=hoje().slice(0,7), INI=dadosIni(); let ref=F.estrRef||ymAdd(h,-1); if(ref<INI) ref=INI;
+  const D=estrDados(ref); ESTR_CACHE=D; const ms=D.ms, parc=i=>D.cur&&i===ms.length-1;
+  if(!D.estr.length&&!D.mo.length) return '';
+  const cab=ms.map((x,i)=>`<th class="r${parc(i)?' vil-cur':''}">${MES3[+x.slice(5)-1]}/${x.slice(2,4)}${parc(i)?' até agora':''}</th>`).join('')+`<th class="r estr-med">Média/mês${D.nF?` <small>(${D.nF} ${D.nF===1?'mês':'meses'})</small>`:''}</th>`;
+  const cel=(v,i,attrs)=>`<td class="r${parc(i)?' vil-cur':''}${v&&attrs?' dr':''}"${v&&attrs?` ${attrs} data-i="${i}" title="Ver os lançamentos"`:''}>${v?fmoney(v):'–'}</td>`;
+  const lin=(t,v,dk,cls,hint,pctRec)=>`<tr class="${cls||''}"><td>${t}${hint?`<div class="cell-sub">${hint}</div>`:''}</td>${v.map((x,i)=>cel(x,i,dk?`data-act="estrDet" data-t="${dk}"`:'')+'').join('')}<td class="r estr-med">${D.nF?fmoney(D.media(v)):'–'}${pctRec&&D.media(D.rec)?`<div class="cell-sub">${pct(D.media(v)/D.media(D.rec))} da receita</div>`:''}</td></tr>`;
+  const tF=ms.map((_,i)=>D.tE[i]+D.tM[i]);
+  const pr=ms.map((_,i)=>D.rec[i]?pct(D.tE[i]/D.rec[i]):'–');
+  const resumo=[
+    lin('<b>Faturamento</b>',D.rec,'R'),
+    lin('Despesas fixas (total)',tF,'F','', 'como no Ponto de equilíbrio'),
+    lin('(−) Mão de obra e encargos',D.tM,'M','', 'salários, adiantamentos, férias, 13º, horas extras, vale-transporte, FGTS/INSS…',true),
+    lin('<b>(=) Fixas de estrutura (fixo/fixo)</b>',D.tE,'E','estr-tot','aluguel, água, luz, telefone, contador, sistemas…',true),
+    `<tr><td>Estrutura % do faturamento</td>${ms.map((_,i)=>`<td class="r${parc(i)?' vil-cur':''}">${pr[i]}</td>`).join('')}<td class="r estr-med">${D.media(D.rec)?pct(D.media(D.tE)/D.media(D.rec)):'–'}</td></tr>`
+  ].join('');
+  const contas=ls=>ls.map(x=>`<tr><td><div class="cell-main">${esc(x.nome)}</div><div class="cell-sub">${esc(x.grupo)}</div></td>${x.v.map((v,i)=>cel(v,i,`data-act="estrDet" data-t="C" data-id="${x.id}"`)).join('')}<td class="r estr-med">${D.nF?fmoney(D.media(x.v)):'–'}</td></tr>`).join('');
+  const opts=[]; for(let i=1;i<=18;i++){ const y=ymAdd(h,-i+1); if(y<INI) break; opts.push(`<option value="${y}"${y===ref?' selected':''}>${ymLbl(y)}${i===1?' (mês atual, parcial)':''}</option>`); }
+  return `<div class="card"><div class="card-h"><h2>Despesas fixas · estrutura × mão de obra</h2>
+      <div class="f" style="min-width:200px"><label for="estrRef">Último mês fechado</label><select id="estrRef" data-chg="estrRef">${opts.join('')}</select></div></div>
+    <p class="note" style="margin:0 0 10px">Separa as despesas fixas em <b>mão de obra</b> (grupo Despesas com pessoal, CMO e contas de salário, adiantamento, férias, 13º, horas extras, vale-transporte, FGTS, INSS, pró-labore…) e <b>estrutura</b>, o fixo/fixo que não muda com o tamanho da equipe. A <b>média/mês</b> (meses fechados) é a base para projetar o crescimento. Regime de competência, classificação do Plano de contas. Toque em qualquer valor para ver os lançamentos.</p>
+    <div class="tscroll"><table class="t eq-t estr-t"><thead><tr><th>Resumo</th>${cab}</tr></thead><tbody>${resumo}</tbody></table></div>
+    <h3 class="eq-h">Contas da estrutura (fixo/fixo) <span class="hint">da maior para a menor média</span></h3>
+    <div class="tscroll"><table class="t eq-t estr-t"><thead><tr><th>Conta</th>${cab}</tr></thead><tbody>${contas(D.estr)}</tbody>
+      <tfoot><tr><td>Total estrutura</td>${D.tE.map((v,i)=>`<td class="r${parc(i)?' vil-cur':''}">${fmoney(v)}</td>`).join('')}<td class="r estr-med">${fmoney(D.media(D.tE))}</td></tr></tfoot></table></div>
+    <details class="estr-mo"><summary>Ver as contas de mão de obra (${D.mo.length})</summary>
+      <div class="tscroll"><table class="t eq-t estr-t"><thead><tr><th>Conta</th>${cab}</tr></thead><tbody>${contas(D.mo)}</tbody>
+      <tfoot><tr><td>Total mão de obra</td>${D.tM.map((v,i)=>`<td class="r${parc(i)?' vil-cur':''}">${fmoney(v)}</td>`).join('')}<td class="r estr-med">${fmoney(D.media(D.tM))}</td></tr></tfoot></table></div></details>
+  </div>`; }
+CHG.estrRef=el=>{ F.estrRef=el.value; render(); };
+
 function vPainel(){
   const ym=F.painelMes, ano=+ym.slice(0,4), h=hoje();
   if(!S.lancamentos.length){
@@ -1050,6 +1100,7 @@ function vPainel(){
   </div>
   ${(()=>{ try{ return viloesSecao(); }catch(e){ console.error(e); return ''; } })()}
   ${(()=>{ try{ return equipeSecao(); }catch(e){ console.error(e); return ''; } })()}
+  ${(()=>{ try{ return estrSecao(); }catch(e){ console.error(e); return ''; } })()}
   ${abcSecao(meses, perTxt)}
   <div class="card"><div class="card-h"><h2>Próximos vencimentos</h2><span class="hint">Em aberto e vencidos · <span style="color:var(--orange)">azul = a vencer</span> · <span style="color:var(--neg)">vermelho = vencido</span> · saldo acumulado = a receber − a pagar</span></div>
     ${lista.length? `<div class="tscroll"><table class="t"><thead><tr><th>Vencimento</th><th>Tipo</th><th>Fornecedor / cliente</th><th>Categoria</th><th class="r">Valor</th><th>Situação</th><th class="r">Saldo acumulado</th></tr></thead><tbody>
