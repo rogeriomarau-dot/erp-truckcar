@@ -1364,8 +1364,15 @@ function formLanc(t,l){
         salvarCol('insumos'); salvarCol('notas'); }
       salvarCol('lancamentos'); fecharModal(); toast(n>1?`${n} parcelas lançadas`:'Lançamento salvo'+(its.length?` com ${its.length} item(ns)`:''));
     } else {
-      if(l.rateio && l.rateio.length){ if(Math.abs(d.valor-l.valor)>0.004){ const k=d.valor/l.valor; l.rateio=arredondaPartes(l.rateio.map(x=>({contaId:x.contaId, valor:x.valor*k})), d.valor); } d.contaId=l.contaId; }
+      if(l.rateio && l.rateio.length){ if(Math.abs(d.valor-l.valor)>0.004){ const k=d.valor/l.valor; l.rateio=arredondaPartes(l.rateio.map(x=>({contaId:x.contaId, valor:x.valor*k})), d.valor); } if(l.rateio.length>1 || !d.contaId) d.contaId=l.contaId; }
+      const contaAnt=l.contaId, rateioMulti=Array.isArray(l.rateio)&&l.rateio.length>1;
       Object.assign(l,{pessoaId:p.id, pessoaNome:p.nome, descricao:d.descricao, documento:d.documento, contaId:d.contaId, competencia:d.competencia, vencimento:d.vencimento, valor:d.valor, forma:d.forma, boleto:d.boleto, obs:d.obs});
+      if(d.contaId && d.contaId!==contaAnt){
+        const nota=l.notaId&&S.notas.find(n=>n.id===l.notaId);
+        if(nota && !rateioMulti){ (nota.itens||[]).forEach((it,k)=>{ if(it.contaId!==d.contaId) notaTrocarCat(nota,k,d.contaId); }); }
+        else if(rateioMulti){ l.contaId=contaAnt; toast('Esta parcela está dividida em várias categorias. Para trocar, abra "Ver itens da nota" e mude a categoria do item.'); }
+        else { l.rateio=Array.isArray(l.rateio)&&l.rateio.length? [{contaId:d.contaId, valor:l.valor}] : l.rateio; } }
+      else if(Array.isArray(l.rateio)&&l.rateio.length===1) l.rateio=[{contaId:l.contaId, valor:l.valor}];
       { const tk=$('#sheet').querySelector('#mTeto'); if(tk){ if(tk.checked) l.teto=true; else delete l.teto; } }
       touch(l); salvarCol('lancamentos');
       if(depois==='baixar'){ formBaixa(l); } else { fecharModal(); toast('Alterações salvas'); }
@@ -2038,8 +2045,9 @@ const norm=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toUpperCase(
 const soDig=s=>String(s||'').replace(/\D/g,'');
 function fmtDoc(d){ d=soDig(d); if(d.length===14) return d.replace(/^(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})$/,'$1.$2.$3/$4-$5'); if(d.length===11) return d.replace(/^(\d{3})(\d{3})(\d{3})(\d{2})$/,'$1.$2.$3-$4'); return d; }
 const REGRAS_CAT=[
+  [/LIXADEIRA|POLITRIZ|PISTOLA|COMPRESSOR|ESMERILHADEIRA|FURADEIRA|PARAFUSADEIRA|ASPIRADOR|SOPRADOR|SERRA (ELETRICA|CIRCULAR|MARMORE)|MAQUINA|EQUIPAMENTO|MOTOR ELETRICO|GERADOR|MACACO HIDRAULICO|ELEVADOR/,'Imobilizado','Máquinas e equipamentos'],
   [/FITA|ESTOPA|PINCEL|PANO|DESENGRAX|PAPEL MASC|MASCARAMENTO/,'Tintas + materiais','Materiais de consumo (fitas, estopas, pincéis)'],
-  [/LIXA/,'Peças','Lixas'], [/PARAFUSO/,'Peças','Parafusos'],
+  [/\bLIXAS?\b|\bDISCO DE LIXA|\bFOLHA DE LIXA/,'Peças','Lixas'], [/\bPARAFUSOS?\b/,'Peças','Parafusos'],
   [/VERNIZ/,'Tintas + materiais','Verniz'], [/PRIMER/,'Tintas + materiais','Primer'], [/MASSA/,'Tintas + materiais','Massa poliéster'],
   [/THINNER/,'Tintas + materiais','Thinner'], [/DILUENTE|QUEROSENE|SOLVENTE|REDUTOR/,'Tintas + materiais','Diluente'],
   [/ENDURECEDOR|CATALI[SZ]ADOR/,'Tintas + materiais','Catalisador'],
@@ -2244,17 +2252,24 @@ function salvarNota(ND){
   ['fornecedores','insumos','lancamentos','notas'].forEach(salvarCol);
   fecharModal(); toast(`Nota ${ND.numero} salva: ${itens.length} itens e ${dups.length} conta(s) a pagar`);
 }
+/* Troca a categoria de um item de nota já salva: refaz o rateio das parcelas e atualiza o cadastro do insumo */
+function notaTrocarCat(n, k, contaId){ const it=n.itens[k]; if(!it||!contaId||it.contaId===contaId) return; it.contaId=contaId; touch(n);
+  const total=+n.total||n.itens.reduce((a,i)=>a+(+i.vTotal||0),0), partes0=partesValor(n.itens.map(i=>({cat:i.contaId, vTotal:+i.vTotal||0})), total);
+  (n.lancIds||[]).forEach(id=>{ const l=S.lancamentos.find(x=>x.id===id); if(!l) return; const rat=arredondaPartes(partes0.map(p=>({contaId:p.contaId, valor:p.valor*l.valor/total})), l.valor);
+    l.rateio=rat; l.contaId=rat.slice().sort((a,b)=>b.valor-a.valor)[0].contaId; touch(l); });
+  const ins=it.insumoId&&S.insumos.find(x=>x.id===it.insumoId); if(ins){ ins.contaId=contaId; touch(ins); salvarCol('insumos'); }
+  salvarCol('notas'); salvarCol('lancamentos'); toast('Categoria trocada: '+nomeConta(contaId)+'. As parcelas da nota foram ajustadas.'); }
 ACT.verNota=el=>{ const n=S.notas.find(x=>x.id===el.dataset.id); if(!n) return;
   const ls=(n.lancIds||[]).map(id=>S.lancamentos.find(l=>l.id===id)).filter(Boolean); const pagos=ls.some(l=>l.status==='pago');
   let conf=false;
   abrirModal(`${n.numero?'NF '+n.numero:'Compra'} · ${n.fornecedorNome}`, `<p class="note">Emissão ${dataBR(n.emissao)} · total ${brl(n.total)}${n.chave?'<br>Chave '+esc(n.chave):''}</p>
     <div class="tscroll"><table class="t"><thead><tr><th>Item</th><th class="r">Qtd</th><th class="r">Unitário</th><th class="r">Total</th><th>Categoria</th><th title="Faz parte do teto de gastos">Teto</th></tr></thead><tbody>
-    ${n.itens.map((i,k)=>`<tr><td>${esc(i.descricao)}</td><td class="r">${fnum(i.qtd)} ${esc(i.un)}</td><td class="r">${brl(i.vUnit)}</td><td class="r">${brl(i.vTotal)}</td><td class="cell-sub">${esc(nomeConta(i.contaId))}</td><td style="text-align:center"><input type="checkbox" class="teto-ck" data-teto="${k}" aria-label="Item do teto de gastos"${i.teto?' checked':''}${nivel('pagar')==='editar'?'':' disabled'}></td></tr>`).join('')}</tbody></table></div>
+    ${n.itens.map((i,k)=>`<tr><td>${esc(i.descricao)}</td><td class="r">${fnum(i.qtd)} ${esc(i.un)}</td><td class="r">${brl(i.vUnit)}</td><td class="r">${brl(i.vTotal)}</td><td class="cell-sub" style="min-width:220px">${nivel('pagar')==='editar'?`<select data-vcat="${k}" aria-label="Categoria do item" style="min-height:34px;font-size:13px">${contasOptions('P',i.contaId)}</select>`:esc(nomeConta(i.contaId))}</td><td style="text-align:center"><input type="checkbox" class="teto-ck" data-teto="${k}" aria-label="Item do teto de gastos"${i.teto?' checked':''}${nivel('pagar')==='editar'?'':' disabled'}></td></tr>`).join('')}</tbody></table></div>
     <p class="note" style="margin:4px 0 8px">Marque em <b>Teto</b> os itens que entram no teto de gastos variáveis do mês. Já salva ao marcar.</p>
     <div class="tscroll"><table class="t"><thead><tr><th>Duplicata</th><th>Vencimento</th><th class="r">Valor</th><th>Situação</th></tr></thead><tbody>
     ${ls.map(l=>`<tr><td>${esc(l.documento)}</td><td class="num">${dataBR(l.vencimento)}</td><td class="r">${brl(l.valor)}</td><td><span class="pill ${stL(l)}">${ST_NOME.P[stL(l)]}</span></td></tr>`).join('') || '<tr><td colspan="4" class="cell-sub">As contas a pagar desta nota foram excluídas.</td></tr>'}</tbody></table></div>`,
   `<div class="row"><button class="btn danger" data-m="del">Excluir nota</button></div><div class="row"><button class="btn primary" data-m="fechar">Fechar</button></div>`,
-  { change:el=>{ if(el.dataset.teto===undefined) return; const it=n.itens[+el.dataset.teto]; if(!it) return; it.teto=el.checked; touch(n); salvarCol('notas'); atualizarTeto(); toast(el.checked?'Item incluído no teto de gastos':'Item retirado do teto de gastos'); },
+  { change:el=>{ if(el.dataset.vcat!==undefined){ notaTrocarCat(n, +el.dataset.vcat, el.value); return; } if(el.dataset.teto===undefined) return; const it=n.itens[+el.dataset.teto]; if(!it) return; it.teto=el.checked; touch(n); salvarCol('notas'); atualizarTeto(); toast(el.checked?'Item incluído no teto de gastos':'Item retirado do teto de gastos'); },
     pagar:()=>{ Object.assign(F.P,{periodo:'todos',status:'todos',q:'NF '+n.numero,contas:[]}); $('#modal').hidden=true; go('pagar'); },
     del:b=>{ if(pagos){ toast('Esta nota tem duplicata paga. Estorne o pagamento antes de excluir.'); return; }
       if(!conf){ conf=true; b.textContent='Confirmar exclusão'; toast('A nota e as contas a pagar dela serão apagadas. Toque de novo para confirmar.'); return; }
