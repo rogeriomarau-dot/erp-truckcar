@@ -346,6 +346,7 @@ table.t tfoot td{font-weight:600;border-top:2px solid var(--line)}
 .pill.aberto{background:var(--accent-soft);color:var(--accent);border-color:transparent}
 .pill.vencido{background:var(--neg-soft);color:var(--neg);border-color:transparent}
 .btn.amber{background:#f5b82e;border-color:#e0a41c;color:#1f2430;font-weight:600}.btn.amber:hover{background:#eaa917;border-color:#d39613}
+.dup-ent td{background:var(--accent-soft)}
 .teto-ck{width:18px;height:18px;min-height:0;accent-color:#e0a41c;cursor:pointer}.teto-lbl{background:#fff8e1;border:1px solid #f1d27a;border-radius:10px;padding:8px 12px}
 .selcell{width:34px;text-align:center;cursor:default} .selcell input,.bb-t input[type=checkbox]{width:18px;height:18px;min-height:0;accent-color:var(--accent);cursor:pointer}
 tr.sel td{background:var(--accent-soft)}
@@ -2075,9 +2076,17 @@ function lerXmlNFe(txt){
       endereco:q(emit,'xLgr'), numero:[q(emit,'nro'),q(emit,'xCpl')].filter(Boolean).join(' '), bairro:q(emit,'xBairro'), cep:fmtCep(q(emit,'CEP')), cidade:q(emit,'xMun'), uf:q(emit,'UF'), fantasia:q(emit,'xFant') },
     numero:String(+q(ide,'nNF')||q(ide,'nNF')), serie:q(ide,'serie'), emissao:(q(ide,'dhEmi')||q(ide,'dEmi')).slice(0,10), chave:(inf.getAttribute('Id')||'').replace(/^NFe/,''),
     itens:[...inf.getElementsByTagName('det')].map(d=>{ const p=d.getElementsByTagName('prod')[0]; return {codigo:q(p,'cProd'), descricao:q(p,'xProd'), ncm:q(p,'NCM'), un:q(p,'uCom'), qtd:+q(p,'qCom')||0, vUnit:+q(p,'vUnCom')||0, vTotal:+q(p,'vProd')||0}; }),
-    duplicatas:[...inf.getElementsByTagName('dup')].map(d=>({numero:q(d,'nDup'), venc:q(d,'dVenc'), valor:+q(d,'vDup')||0})),
+    duplicatas:dupsComEntrada(inf,q,tot,ide),
     total:+q(tot,'vNF')||0 };
 }
+/* Nota com entrada + duplicatas: o XML traz só os boletos em <dup>; a entrada vem em <pag>. A diferença vira uma parcela "Entrada" já paga. */
+const TPAG={'01':'Dinheiro','02':'Cheque','03':'Cartão de crédito','04':'Cartão de débito','15':'Boleto','16':'Transferência','17':'PIX','18':'Transferência'};
+function dupsComEntrada(inf,q,tot,ide){ const dups=[...inf.getElementsByTagName('dup')].map(d=>({numero:q(d,'nDup'), venc:q(d,'dVenc'), valor:+q(d,'vDup')||0}));
+  const total=+q(tot,'vNF')||0, soma=Math.round(dups.reduce((a,d)=>a+d.valor,0)*100)/100, dif=Math.round((total-soma)*100)/100;
+  if(!dups.length || dif<=0.009) return dups;
+  const dp=[...inf.getElementsByTagName('detPag')].map(x=>({t:q(x,'tPag'), v:+q(x,'vPag')||0})).filter(x=>x.t&&x.t!=='15'&&x.t!=='90');
+  const forma=(dp.find(x=>Math.abs(x.v-dif)<0.01)||dp[0]||{}).t;
+  return [{numero:'ENT', venc:(q(ide,'dhEmi')||q(ide,'dEmi')).slice(0,10), valor:dif, entrada:true, pago:true, forma:TPAG[forma]||''}].concat(dups); }
 /* Conversão na entrada: quanto de kg, L ou m vem em 1 unidade comprada */
 function insumoPorDesc(fid, desc){ const k=chaveInsumo(fid,desc); return S.insumos.find(i=>chaveInsumo(i.fornecedorId,i.descricao)===k) || (desc? S.insumos.find(i=>norm(i.descricao)===norm(desc)) : null); }
 function medidaUn(un){ const u=norm(un).replace(/\./g,'');
@@ -2103,7 +2112,7 @@ function prepararRascunho(d){
   const fid=forn?forn.id:'';
   d.itens=(d.itens||[]).map(it=>{ const x=Object.assign({codigo:'',ncm:'',un:'UN'},it); x.qtd=+x.qtd||0; x.vUnit=+x.vUnit||0; x.vTotal=Math.round((+x.vTotal||x.qtd*x.vUnit)*100)/100;
     x.cat = x.categoria&&x.categoria.grupo ? catRef(x.categoria.grupo,x.categoria.conta) : (x.cat||adivinharCat(x.descricao,fid)); delete x.categoria; aplicarMedida(x,fid); return x; });
-  d.duplicatas=(d.duplicatas||[]).map(x=>({numero:String(x.numero||''), venc:x.venc||'', valor:+x.valor||0}));
+  d.duplicatas=(d.duplicatas||[]).map(x=>({numero:String(x.numero||''), venc:x.venc||'', valor:+x.valor||0, entrada:!!x.entrada, pago:!!x.pago, forma:x.forma||''}));
   if(!d.total) d.total=Math.round(d.itens.reduce((a,i)=>a+i.vTotal,0)*100)/100;
   d.forma=d.forma||'Boleto'; return d;
 }
@@ -2132,7 +2141,7 @@ function formNota(ND){
   const tDup=()=>Math.round(ND.duplicatas.reduce((a,d)=>a+(+d.valor||0),0)*100)/100;
   const resumo=()=>{ const ti=tItens(), td=tDup(), tot=+ND.total||ti; const avisos=[];
     if(Math.abs(ti-tot)>0.009) avisos.push(`A soma dos itens (${brl(ti)}) é diferente do total da nota (${brl(tot)}). A diferença (frete, desconto) é dividida entre as categorias.`);
-    if(ND.duplicatas.length && Math.abs(td-tot)>0.009) avisos.push(`As duplicatas somam ${brl(td)}, mas a nota é de ${brl(tot)}. Ajuste antes de salvar.`);
+    if(ND.duplicatas.length && Math.abs(td-tot)>0.009) avisos.push(`As duplicatas somam ${brl(td)}, mas a nota é de ${brl(tot)}. Ajuste antes de salvar.${tot>td?` <button type="button" class="btn sm" data-m="dupEntrada">Lançar ${brl(tot-td)} como entrada paga</button>`:''}`);
     const cats={}; ND.itens.forEach(i=>{ if(i.cat) cats[i.cat]=(cats[i.cat]||0)+(+i.vTotal||0); });
     return `<div class="tiles"><div class="tile"><small>Itens</small><b>${brl(ti)}</b><span>${ND.itens.length} linha(s)</span></div><div class="tile"><small>Total da nota</small><b>${brl(tot)}</b></div><div class="tile"><small>Duplicatas</small><b>${brl(td)}</b><span>${ND.duplicatas.length||'à vista'}${ND.duplicatas.length?' parcela(s)':''}</span></div></div>
       ${avisos.map(a=>`<div class="warnbox">${a}</div>`).join('')}
@@ -2164,8 +2173,11 @@ function formNota(ND){
       <td><button class="x" data-m="delItem" data-i="${i}" aria-label="Remover item">×</button></td></tr>`).join('')}
     </tbody></table></div></div>
     <div><div class="card-h" style="margin:6px 0"><h2 style="font-size:18px">Duplicatas (vencimentos)</h2><button class="btn sm primary" data-m="addDup">+ Duplicata</button></div>
-    ${ND.duplicatas.length? `<div class="tscroll"><table class="t"><thead><tr><th>Nº</th><th>Vencimento</th><th class="r">Valor</th><th></th></tr></thead><tbody>
-      ${ND.duplicatas.map((d,i)=>`<tr><td style="width:110px"><input value="${esc(d.numero)}" data-nd2="${i}" data-k="numero" aria-label="Número duplicata"></td><td style="width:170px"><input type="date" value="${d.venc}" data-nd2="${i}" data-k="venc" aria-label="Vencimento"></td><td style="width:140px"><input class="n" value="${fmoneyIn(d.valor)}" data-nd2="${i}" data-k="valor" inputmode="decimal" aria-label="Valor"></td><td><button class="x" data-m="delDup" data-i="${i}" aria-label="Remover duplicata">×</button></td></tr>`).join('')}
+    ${ND.duplicatas.length? `<div class="tscroll"><table class="t"><thead><tr><th>Nº</th><th>Vencimento</th><th class="r">Valor</th><th>Já paga?</th><th>Forma</th><th></th></tr></thead><tbody>
+      ${ND.duplicatas.map((d,i)=>`<tr${d.entrada?' class="dup-ent"':''}><td style="width:110px"><input value="${esc(d.numero)}" data-nd2="${i}" data-k="numero" aria-label="Número duplicata">${d.entrada?'<div class="cell-sub">entrada</div>':''}</td><td style="width:170px"><input type="date" value="${d.venc}" data-nd2="${i}" data-k="venc" aria-label="Vencimento"></td><td style="width:140px"><input class="n" value="${fmoneyIn(d.valor)}" data-nd2="${i}" data-k="valor" inputmode="decimal" aria-label="Valor"></td>
+        <td style="text-align:center"><input type="checkbox" class="teto-ck" data-nd2="${i}" data-k="pago" aria-label="Duplicata já paga"${d.pago?' checked':''}></td>
+        <td style="min-width:150px"><select data-nd2="${i}" data-k="forma" aria-label="Forma de pagamento"><option value="">${esc(ND.forma||'Igual à nota')}</option>${formaOptions(d.forma,'P')}</select></td>
+        <td><button class="x" data-m="delDup" data-i="${i}" aria-label="Remover duplicata">×</button></td></tr>`).join('')}
     </tbody></table></div>` : `<p class="note">Sem duplicatas: a nota vira uma conta a pagar com vencimento na data de emissão. <label class="check" for="nfPago" style="display:inline-flex"><input type="checkbox" id="nfPago" data-nd="pago"${ND.pago?' checked':''}> Já foi paga</label></p>`}</div>
     <div id="nfResumo">${resumo()}</div>`; };
   const redesenhar=()=>{ $('#sheet').querySelector('.sheet-b').innerHTML=corpo(); };
@@ -2175,7 +2187,7 @@ function formNota(ND){
     else if(el.dataset.ni!==undefined){ const it=ND.itens[+el.dataset.ni], k=el.dataset.k; it[k]=k==='teto'?el.checked:(k==='qtd'||k==='vUnit'||k==='conteudo')?parseNum(el.value):el.value; if(k==='conteudo'||k==='base') it.medAuto=false;
       if(k==='qtd'||k==='vUnit'){ it.vTotal=Math.round(it.qtd*it.vUnit*100)/100; const c=$('#sheet').querySelector(`[data-tot="${el.dataset.ni}"]`); if(c) c.textContent=brl(it.vTotal); }
       const pb=$('#sheet').querySelector(`[data-pb="${el.dataset.ni}"]`); if(pb) pb.innerHTML=pbTxt(it); }
-    else if(el.dataset.nd2!==undefined){ const d=ND.duplicatas[+el.dataset.nd2]; d[el.dataset.k]=el.dataset.k==='valor'?parseNum(el.value):el.value; }
+    else if(el.dataset.nd2!==undefined){ const d=ND.duplicatas[+el.dataset.nd2]; d[el.dataset.k]=el.dataset.k==='pago'?el.checked:el.dataset.k==='valor'?parseNum(el.value):el.value; }
     const r=$('#sheet').querySelector('#nfResumo'); if(r) r.innerHTML=resumo();
   };
   abrirModal(ND.chave?'Nota de compra · XML importado':'Nota de compra com itens', corpo(), `<span></span><div class="row"><button class="btn" data-m="fechar">Cancelar</button><button class="btn primary" data-m="ok">Salvar nota</button></div>`, {
@@ -2184,6 +2196,8 @@ function formNota(ND){
     delItem:b=>{ ND.itens.splice(+b.dataset.i,1); redesenhar(); },
     addDup:()=>{ const n=ND.duplicatas.length; ND.duplicatas.push({numero:String(n+1).padStart(3,'0'), venc:addMeses(ND.emissao||hoje(),n+1), valor:0}); redesenhar(); },
     delDup:b=>{ ND.duplicatas.splice(+b.dataset.i,1); redesenhar(); },
+    dupEntrada:()=>{ const tot=Math.round((+ND.total||tItens())*100)/100, td=Math.round(ND.duplicatas.reduce((a,d)=>a+(+d.valor||0),0)*100)/100, dif=Math.round((tot-td)*100)/100; if(dif<=0.009) return;
+      ND.duplicatas.unshift({numero:'ENT', venc:ND.emissao||hoje(), valor:dif, entrada:true, pago:true, forma:''}); redesenhar(); },
     ok:()=>salvarNota(ND)
   });
   $('#sheet').classList.add('lg');
@@ -2218,13 +2232,15 @@ function salvarNota(ND){
   const notaId=uid(), lancIds=[];
   dups.forEach((d,i)=>{ const rat=arredondaPartes(partes0.map(p=>({contaId:p.contaId, valor:p.valor*d.valor/total})), d.valor);
     const princ=rat.slice().sort((a,b)=>b.valor-a.valor)[0];
-    const l=touch({id:uid(), tipo:'P', pessoaId:f.id, pessoaNome:f.nome, descricao:`NF ${ND.numero} · compra de insumos`, documento:`NF ${ND.numero}${d.numero?' / dup '+d.numero:''}`,
-      contaId:princ.contaId, rateio:rat, competencia:ND.emissao, vencimento:d.venc, valor:d.valor, forma:ND.forma||'Boleto', boleto:'', obs:'', parcela:dups.length>1?(i+1)+'/'+dups.length:'', grupoParcelas:dups.length>1?notaId:'', status:'aberto', notaId});
-    if(!ND.duplicatas.length && ND.pago){ l.status='pago'; l.pagamento={data:ND.emissao, valor:d.valor, juros:0, desconto:0, bancoId:S.bancos.itens[0]?S.bancos.itens[0].id:'', forma:ND.forma}; }
+    const nEnt=dups.filter(x=>x.entrada).length, nPar=dups.length-nEnt, iPar=dups.slice(0,i+1).filter(x=>!x.entrada).length;
+    const l=touch({id:uid(), tipo:'P', pessoaId:f.id, pessoaNome:f.nome, descricao:`NF ${ND.numero} · compra de insumos${d.entrada?' · entrada':''}`, documento:`NF ${ND.numero}${d.entrada?' / entrada':d.numero?' / dup '+d.numero:''}`,
+      contaId:princ.contaId, rateio:rat, competencia:ND.emissao, vencimento:d.venc, valor:d.valor, forma:d.forma||ND.forma||'Boleto', boleto:'', obs:'', parcela:d.entrada?'entrada':(nPar>1?iPar+'/'+nPar:''), grupoParcelas:dups.length>1?notaId:'', status:'aberto', notaId});
+    if(d.pago){ l.status='pago'; l.pagamento={data:d.venc||ND.emissao, valor:d.valor, juros:0, desconto:0, bancoId:S.bancos.itens[0]?S.bancos.itens[0].id:'', forma:d.forma||ND.forma||''}; }
+    else if(!ND.duplicatas.length && ND.pago){ l.status='pago'; l.pagamento={data:ND.emissao, valor:d.valor, juros:0, desconto:0, bancoId:S.bancos.itens[0]?S.bancos.itens[0].id:'', forma:ND.forma}; }
     S.lancamentos.push(l); lancIds.push(l.id); });
   S.notas.push(touch({id:notaId, fornecedorId:f.id, fornecedorNome:f.nome, numero:String(ND.numero).trim(), serie:ND.serie||'', emissao:ND.emissao, chave:ND.chave||'', total, forma:ND.forma,
     itens:itens.map(i=>({codigo:i.codigo||'', descricao:String(i.descricao).trim(), ncm:i.ncm||'', un:i.un, qtd:i.qtd, vUnit:i.vUnit, vTotal:i.vTotal, contaId:i.cat, insumoId:i.insumoId, conteudo:+i.conteudo||0, base:i.conteudo>0?i.base:'', teto:!!i.teto})),
-    duplicatas:dups.map(d=>({numero:d.numero, venc:d.venc, valor:d.valor})), lancIds}));
+    duplicatas:dups.map(d=>({numero:d.numero, venc:d.venc, valor:d.valor, entrada:!!d.entrada})), lancIds}));
   ['fornecedores','insumos','lancamentos','notas'].forEach(salvarCol);
   fecharModal(); toast(`Nota ${ND.numero} salva: ${itens.length} itens e ${dups.length} conta(s) a pagar`);
 }
