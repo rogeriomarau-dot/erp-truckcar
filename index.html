@@ -693,7 +693,12 @@ function garantirVendaPecas(){ if(!S.plano||!Array.isArray(S.plano.grupos)||S.pl
   S.plano.vendaPecas=true; if(!rec.some(x=>x.contas.some(c=>/PECA/.test(norm(c.nome))))) g.contas.push({id:uid(), nome:'Venda de peças', ativo:true}); if(typeof idxV!=='undefined') idxV++; return true; }
 function migrarCustoVar(){ if(!S.plano||!Array.isArray(S.plano.grupos)||S.plano.custovarMig) return false; S.plano.custovarMig=true;
   S.plano.grupos.forEach(g=>{ if(g.secao!=='csv'&&g.secao!=='perdas') return; g.contas.forEach(c=>{ if(c.classe==='variavel') c.classe='custovar'; }); }); return true; }
-function migrarPlano(){ const a=migrarPlanoV2(), b=garantirVendaPecas(), c=migrarCustoVar(); return a||b||c; }
+/* Dez/2026: "Preparação" passa a se chamar "Preparação e Pintura" e entra o setor "Instalação" (conta de receita própria) */
+function garantirInstalacao(){ if(!S.plano||!Array.isArray(S.plano.grupos)||S.plano.instMig) return false;
+  const rec=S.plano.grupos.filter(g=>g.secao==='receita'); const g=rec.find(g=>g.contas.some(c=>c.ativo!==false&&/PREPAR|ACABAM/.test(norm(c.nome)))); if(!g) return false;
+  S.plano.instMig=true; g.contas.forEach(c=>{ if(c.ativo!==false && norm(c.nome).trim()==='PREPARACAO') c.nome='Preparação e Pintura'; });
+  if(!rec.some(x=>x.contas.some(c=>c.ativo!==false&&/INSTAL/.test(norm(c.nome))))) g.contas.push({id:uid(), nome:'Instalação', ativo:true}); if(typeof idxV!=='undefined') idxV++; return true; }
+function migrarPlano(){ const a=migrarPlanoV2(), b=garantirVendaPecas(), c=migrarCustoVar(), d=garantirInstalacao(); return a||b||c||d; }
 function migrarPlanoV2(){
   if((S.plano.versao||1)>=2) return false;
   const usados=new Set(); S.lancamentos.forEach(l=>partes(l).forEach(p=>usados.add(p.contaId)));
@@ -2996,17 +3001,17 @@ REL_EXP.rel_pagar=()=>expRL('P'); REL_EXP.rel_receber=()=>expRL('R');
 
 /* ======================= CUSTEIO POR SETOR (custo hora) ======================= */
 /* Custos fixos do ERP (classificações tratadas como fixas no ponto de equilíbrio), rateados entre os dois setores e divididos pelas horas de trabalho. */
-const CU_DEF={distBase:'orc', mesesRef:2, impInf:0, base:'erp', fixoInf:0, rateio:'horas', pct_prep:40, pct_acab:30, pct_pol:15, pct_hig:15, dias:22, horas:8.5, pes:2, prod:100, lucro:15, mcBase:'erp', varInf:40};
+const CU_DEF={distBase:'orc', mesesRef:2, impInf:0, base:'erp', fixoInf:0, rateio:'horas', pct_prep:40, pct_acab:30, pct_pol:15, pct_hig:15, pct_inst:10, dias:22, horas:8.5, pes:2, prod:100, lucro:15, mcBase:'erp', varInf:40};
 const CU_FOLGA=0.05; /* margem mínima que precisa sobrar para cobrir o fixo (5% do preço) */
 /* Os 4 setores de serviço (mesmas chaves do orçamento detalhado) */
-const CU_SET=[{k:'prep', nome:'Preparação'},{k:'acab', nome:'Acabamento'},{k:'pol', nome:'Polimento'},{k:'hig', nome:'Higienização'}];
+const CU_SET=[{k:'prep', nome:'Preparação e Pintura'},{k:'acab', nome:'Acabamento'},{k:'pol', nome:'Polimento'},{k:'hig', nome:'Higienização'},{k:'inst', nome:'Instalação'}];
 const CU_RAT={horas:'Pelas horas dos orçamentos aprovados', fat:'Pelo faturamento', manual:'Percentual fixo'};
 F.cuAno=new Date().getFullYear(); F.cuP=Object.assign(novoPer(),{tipo:'mes'}); F.cuPasso=false;
 function cuCfg(){ const c=Object.assign({},CU_DEF,S.cfg.custeio||{});
   if(c.pes===undefined || (S.cfg.custeio && S.cfg.custeio.pes===undefined && (S.cfg.custeio.pesA||S.cfg.custeio.pesB))) c.pes=Math.max(1,(+c.pesA||0)+(+c.pesB||0))||CU_DEF.pes;
   if(S.cfg.custeio && !('rateio4' in S.cfg.custeio)) c.rateio='horas';
   return c; }
-function setorPadrao(nome){ const n=norm(nome); if(/PREPAR|FUNIL|CHAPE|PINTUR|DESMONT|MONTAG/.test(n)) return 'prep'; if(/ACABAM/.test(n)) return 'acab'; if(/POLIM/.test(n)) return 'pol'; if(/HIGIEN|LAVAG/.test(n)) return 'hig'; return ''; }
+function setorPadrao(nome){ const n=norm(nome); if(/PREPAR|FUNIL|CHAPE|PINTUR|DESMONT|MONTAG/.test(n)) return 'prep'; if(/ACABAM/.test(n)) return 'acab'; if(/POLIM/.test(n)) return 'pol'; if(/HIGIEN|LAVAG/.test(n)) return 'hig'; if(/INSTAL/.test(n)) return 'inst'; return ''; }
 function setorDaConta(c){ const C=cuCfg(), m=C.recSetor||{}; if(!C.distMig && /RECEITA.*VENDA|VENDAS? GER/.test(norm(c.nome))) return 'dist'; if(c.id in m){ const v=m[c.id]; return v==='A'?'prep':v==='B'?'acab':v; } return setorPadrao(c.nome); }
 const SET_KEYS=CU_SET.map(s=>s.k), zSet=()=>Object.fromEntries(SET_KEYS.map(k=>[k,0]));
 const CU_DIST={orc:'Pelo valor dos orçamentos aprovados', horas:'Pelas horas dos orçamentos aprovados', pct:'Percentual fixo'};
@@ -3161,9 +3166,9 @@ REL_EXP.custeio=()=>{ const X=calcCusteio(); const L=[]; const lin=(v,e)=>L.push
 
 /* ======================= ORÇAMENTOS (Preparação + Acabamento) ======================= */
 /* Preço do setor = (valor da hora × horas + material) × multiplicador. Aprovado vira conta a receber por setor. */
-const ORC_SET=[{k:'prep', nome:'Preparação', rec:/PREPAR/},{k:'acab', nome:'Acabamento', rec:/ACABAM/}];
+const ORC_SET=[{k:'prep', nome:'Preparação e Pintura', rec:/PREPAR/},{k:'acab', nome:'Acabamento', rec:/ACABAM/}];
 /* Orçamento detalhado: os 4 setores de serviço */
-const OD_SET=[{k:'prep', nome:'Preparação', rec:/PREPAR/},{k:'acab', nome:'Acabamento', rec:/ACABAM/},{k:'pol', nome:'Polimento', rec:/POLIM/},{k:'hig', nome:'Higienização', rec:/HIGIEN/}];
+const OD_SET=[{k:'prep', nome:'Preparação e Pintura', rec:/PREPAR/},{k:'acab', nome:'Acabamento', rec:/ACABAM/},{k:'pol', nome:'Polimento', rec:/POLIM/},{k:'hig', nome:'Higienização', rec:/HIGIEN/},{k:'inst', nome:'Instalação', rec:/INSTAL/}];
 const ORC_DEF={prep:{hora:37, qt:8, mat:680, mult:2.5}, acab:{hora:44, qt:8, mat:542, mult:2.5}};
 const ORC_ST={aberto:'Em aberto', aprovado:'Aprovado', recusado:'Recusado', cliente:'Cliente aprovou', detalhado:'Passado ao detalhado'};
 F.orcQ=''; F.orcSt='todos';
@@ -3757,7 +3762,7 @@ ACT.odAddItem=el=>{ const k=el.dataset.s, x=F.odEd.setores[k]; x.itens.push(odIt
 ACT.odDelItem=el=>{ const x=F.odEd.setores[el.dataset.s]; x.itens.splice(+el.dataset.i,1); if(!x.itens.length) x.itens.push(odItem()); render(); };
 ACT.odHoraCus=el=>{ const k=el.dataset.s, h=odHoraCusteio(k); if(!h) return; F.odEd.setores[k].hora=h; render(); toast('Custo da hora atualizado pelo Custeio por setor'); };
 
-function odLimpo(O){ OD_SET.forEach(s=>{ const x=O.setores[s.k]; x.itens=x.itens.filter(i=>String(i.desc||'').trim() || +i.qtd || +i.custo); }); O.pecas=(O.pecas||[]).filter(p=>String(p.desc||'').trim()||+p.custo||+p.venda); O.veiculo=odVeicTxt(O); }
+function odLimpo(O){ OD_SET.forEach(s=>{ const x=O.setores[s.k]; if(!x) return; x.itens=x.itens.filter(i=>String(i.desc||'').trim() || +i.qtd || +i.custo); }); O.pecas=(O.pecas||[]).filter(p=>String(p.desc||'').trim()||+p.custo||+p.venda); O.veiculo=odVeicTxt(O); }
 function odSalvar(silencio){ const O=F.odEd; O.numero=String(O.numero||'').trim(); O.cliente=String(O.cliente||'').trim();
   if(!O.cliente){ toast('Informe o nome do cliente.'); const c=$('#od_cliente'); if(c) c.focus(); return false; }
   if(!O.numero){ toast('Informe o número do orçamento.'); return false; }
