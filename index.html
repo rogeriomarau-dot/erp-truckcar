@@ -882,7 +882,7 @@ function contasOptions(nat, sel, filtroSec){
 const bancoOptions=sel=>`<option value="">— sem conta bancária —</option>`+S.bancos.itens.map(b=>`<option value="${b.id}"${b.id===sel?' selected':''}>${esc(b.nome)}</option>`).join('');
 const formasDe=t=>S.formas.itens.filter(f=>f.ativo!==false && (!t || f.uso==='ambos' || f.uso===(t==='P'?'pagar':'receber')));
 const formaOptions=(sel,t)=>{ const ls=formasDe(t).map(f=>f.nome); if(sel && !ls.includes(sel)) ls.unshift(sel); return ls.map(f=>`<option${f===sel?' selected':''}>${esc(f)}</option>`).join(''); };
-function anosDisponiveis(){ const s=new Set([new Date().getFullYear()]); S.lancamentos.forEach(l=>{ [l.competencia,l.vencimento,l.pagamento&&l.pagamento.data].forEach(d=>{ if(d) s.add(+d.slice(0,4)); }); }); return [...s].sort((a,b)=>b-a); }
+function anosDisponiveis(){ const hy=new Date().getFullYear(), s=new Set(); for(let a=hy; a<=Math.max(hy+3,2030); a++) s.add(a); S.lancamentos.forEach(l=>{ [l.competencia,l.vencimento,l.pagamento&&l.pagamento.data].forEach(d=>{ if(d) s.add(+d.slice(0,4)); }); }); return [...s].sort((a,b)=>a-b); }
 const anoSelect=(id,ano,chg)=>`<div class="f"><label for="${id}">Ano</label><select id="${id}" data-chg="${chg}">${anosDisponiveis().map(a=>`<option${a===ano?' selected':''}>${a}</option>`).join('')}</select></div>`;
 
 /* ======================= PAINEL ======================= */
@@ -1109,7 +1109,7 @@ function vPainel(){
   </div>`;
 }
 function ymSel(id,lbl,key){ const v=F[key]||hoje().slice(0,7), y=+v.slice(0,4), m=+v.slice(5,7)-1, hy=+hoje().slice(0,4);
-  const anos=[]; for(let a=Math.min(y,hy-2); a<=Math.max(y,hy+1); a++) anos.push(a);
+  const anos=[]; for(let a=Math.min(y,hy-2); a<=Math.max(y,hy+3,2030); a++) anos.push(a);
   return `<div class="f"><label for="${id}">${lbl}</label><div class="row" style="gap:6px;flex-wrap:nowrap"><select id="${id}" style="width:auto;min-width:130px" aria-label="${lbl}: mês" data-chg="painelYM" data-k="${key}" data-p="m">${MESES.map((t,i)=>`<option value="${i}"${i===m?' selected':''}>${t}</option>`).join('')}</select><select style="width:auto;min-width:88px" aria-label="${lbl}: ano" data-chg="painelYM" data-k="${key}" data-p="y">${anos.map(a=>`<option value="${a}"${a===y?' selected':''}>${a}</option>`).join('')}</select></div></div>`; }
 CHG.painelYM=el=>{ const k=el.dataset.k, v=F[k]||hoje().slice(0,7); let y=+v.slice(0,4), m=+v.slice(5,7)-1;
   if(el.dataset.p==='m') m=+el.value; else y=+el.value;
