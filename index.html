@@ -403,6 +403,50 @@ table.dre td.dr:focus-visible{outline:2px solid var(--accent)}
 .chart .grid{stroke:var(--line);stroke-width:1}
 .legend{display:flex;gap:16px;font-size:12.5px;color:var(--muted);flex-wrap:wrap}
 .legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+.mp{position:relative}
+.mp-btn{display:flex;align-items:center;gap:9px;width:100%;min-width:190px;min-height:40px;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink);font:inherit;font-size:14.5px;font-weight:600;cursor:pointer;box-shadow:0 1px 2px rgba(16,24,40,.05);transition:border-color .15s,box-shadow .15s}
+.mp-btn svg{color:var(--accent);flex:none}.mp-btn span{flex:1;text-align:left;white-space:nowrap}
+.mp-btn .mp-car{color:var(--muted);transition:transform .18s}
+.mp-btn:hover{border-color:var(--accent)}
+.mp.open .mp-btn{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}.mp.open .mp-car{transform:rotate(180deg)}
+.mp-btn:focus-visible{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+.mp-pop.dir{left:auto;right:0}
+.mp-pop{position:absolute;top:calc(100% + 6px);left:0;z-index:60;width:286px;padding:12px;background:var(--surface);border:1px solid var(--line);border-radius:14px;box-shadow:0 18px 40px -12px rgba(16,24,40,.28),0 4px 10px -4px rgba(16,24,40,.12);animation:mpIn .14s ease-out}
+@keyframes mpIn{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+.mp-hd{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.mp-hd b{font-family:var(--f-num);font-size:16px;font-weight:600;letter-spacing:.02em}
+.mp-nav{width:32px;height:32px;border:1px solid var(--line);border-radius:8px;background:var(--surface-2);color:var(--ink);font-size:18px;line-height:1;cursor:pointer}
+.mp-nav:hover{border-color:var(--accent);color:var(--accent)}
+.mp-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.mp-grid button{height:38px;border:1px solid transparent;border-radius:9px;background:none;color:var(--ink);font:inherit;font-size:13.5px;font-weight:500;cursor:pointer;transition:background .12s}
+.mp-grid button:hover{background:var(--surface-2);border-color:var(--line)}
+.mp-grid button.in{background:var(--accent-soft);color:var(--accent);border-radius:9px}
+.mp-grid button.hoje{border-color:var(--accent)}
+.mp-grid button.sel{background:var(--accent);color:var(--accent-ink);font-weight:700;border-color:var(--accent);box-shadow:0 4px 10px -4px var(--accent)}
+.mp-grid button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.mp-ft{display:flex;gap:6px;margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}
+.mp-ft button{flex:1;height:32px;border:1px solid var(--line);border-radius:8px;background:var(--surface-2);color:var(--ink);font:inherit;font-size:12.5px;font-weight:600;cursor:pointer}
+.mp-ft button:hover{border-color:var(--accent);color:var(--accent)}
+.quads{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px;margin-top:14px}
+.quad{display:flex;flex-direction:column;gap:10px;padding:14px;min-width:0}
+.quad-h{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}
+.quad-h h3{font-size:18px;margin:0 0 2px}
+.quad-h .hint{display:block;max-width:34ch}
+.quad-p{text-align:right;display:flex;flex-direction:column;flex:none}
+.quad-p b{font-family:var(--f-num);font-size:24px;font-weight:600;line-height:1}
+.quad-p span{font-size:11px;color:var(--muted)}
+.quad-p small{font-family:var(--f-num);font-size:12.5px;color:var(--ink);margin-top:2px}
+.quad-l{display:flex;flex-direction:column;max-height:420px;overflow-y:auto;border-top:1px solid var(--line)}
+.quad-i{all:unset;box-sizing:border-box;display:grid;grid-template-columns:1fr auto;gap:2px 10px;padding:8px 2px;border-bottom:1px solid var(--line);cursor:pointer}
+.quad-i:hover{background:var(--surface-2)}
+.quad-i:focus-visible{outline:2px solid var(--accent)}
+.quad-n{min-width:0;display:flex;flex-direction:column}
+.quad-n b{font-weight:600;font-size:13.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.quad-n small,.quad-v small{font-size:11.5px;color:var(--muted)}
+.quad-v{text-align:right;display:flex;flex-direction:column}
+.quad-v b{font-family:var(--f-num);font-weight:500;font-size:13.5px;white-space:nowrap}
+.quad-b{grid-column:1/-1;height:6px;background:var(--surface-2);border-radius:3px;overflow:hidden}
+.quad-b i{display:block;height:100%;border-radius:3px}
 .hbar{display:grid;grid-template-columns:minmax(120px,220px) 1fr auto;gap:10px;align-items:center;font-size:13px;padding:5px 0}
 .hbar .tr{height:12px;background:var(--surface-2);border-radius:6px;overflow:hidden}
 .t tr.lin-p td,.t tr.lin-p .cell-main,.t tr.lin-p .cell-sub{color:var(--neg)}
@@ -698,7 +742,11 @@ function garantirInstalacao(){ if(!S.plano||!Array.isArray(S.plano.grupos)||S.pl
   const rec=S.plano.grupos.filter(g=>g.secao==='receita'); const g=rec.find(g=>g.contas.some(c=>c.ativo!==false&&/PREPAR|ACABAM/.test(norm(c.nome)))); if(!g) return false;
   S.plano.instMig=true; g.contas.forEach(c=>{ if(c.ativo!==false && norm(c.nome).trim()==='PREPARACAO') c.nome='Preparação e Pintura'; });
   if(!rec.some(x=>x.contas.some(c=>c.ativo!==false&&/INSTAL/.test(norm(c.nome))))) g.contas.push({id:uid(), nome:'Instalação', ativo:true}); if(typeof idxV!=='undefined') idxV++; return true; }
-function migrarPlano(){ const a=migrarPlanoV2(), b=garantirVendaPecas(), c=migrarCustoVar(), d=garantirInstalacao(); return a||b||c||d; }
+/* Dez/2026: custos (CSV e perdas) usam só classes de custo — despesa variável/fixa-variável vira custo variável, despesa fixa vira custo fixo */
+function migrarClasses(){ if(!S.plano||!Array.isArray(S.plano.grupos)) return false; let ch=false;
+  S.plano.grupos.forEach(g=>{ if(g.secao!=='csv' && g.secao!=='perdas') return; g.contas.forEach(c=>{ if(c.classe==='variavel'||c.classe==='fixavar'){ c.classe='custovar'; ch=true; } else if(c.classe==='fixa'){ c.classe='custofixo'; ch=true; } }); });
+  if(ch && typeof idxV!=='undefined') idxV++; return ch; }
+function migrarPlano(){ const a=migrarPlanoV2(), b=garantirVendaPecas(), c=migrarCustoVar(), d=garantirInstalacao(), e=migrarClasses(); return a||b||c||d||e; }
 function migrarPlanoV2(){
   if((S.plano.versao||1)>=2) return false;
   const usados=new Set(); S.lancamentos.forEach(l=>partes(l).forEach(p=>usados.add(p.contaId)));
@@ -1071,9 +1119,9 @@ function vPainel(){
   const soma=a=>a.reduce((s,l)=>s+l.valor,0);
   const saldoBancos=S.bancos.itens.reduce((s,b)=>s+saldoBanco(b.id),0);
   // gráfico do ano por competência
-  const gm=per&&meses.length>1? meses : Array.from({length:12},(_,i)=>ano+'-'+pad(i+1));
+  const gm=per? meses : Array.from({length:+ym.slice(5,7)},(_,i)=>ano+'-'+pad(i+1));
   const r12=gm.map(x=>r2(recM(x))), ll12=gm.map(x=>r2(llM(x))), d12=r12.map((v,i)=>r2(v-ll12[i]));
-  const glabs=per&&meses.length>1? gm.map((x,i)=>(i===0||x.slice(5)==='01')?ymLbl(x):MES3[+x.slice(5,7)-1]) : null, gtit=per&&meses.length>1? ymLbl(de)+' a '+ymLbl(ate) : String(ano);
+  const glabs=per? gm.map((x,i)=>(i===0||x.slice(5)==='01')?ymLbl(x):MES3[+x.slice(5,7)-1]) : null, gtit=per? (de===ate? ymLbl(de) : ymLbl(de)+' a '+ymLbl(ate)) : (gm.length>1? ymLbl(gm[0])+' a '+ymLbl(ym) : ymLbl(ym));
   const temAno=r12.some(v=>v)||d12.some(v=>v);
   const fv=gm.map(x=>{ try{ const m=+x.slice(5,7)-1, P_=calcPE(+x.slice(0,4),m,m); return {rec:r2(P_.rec), cf:r2(P_.cf), cv:r2(P_.cv)}; }catch(e){ return {rec:0,cf:0,cv:0}; } });
   const temFV=fv.some(o=>o.rec||o.cf||o.cv);
@@ -1107,15 +1155,84 @@ function vPainel(){
   ${(()=>{ try{ return equipeSecao(); }catch(e){ console.error(e); return ''; } })()}
   ${(()=>{ try{ return estrSecao(); }catch(e){ console.error(e); return ''; } })()}
   ${abcSecao(meses, perTxt)}
+  ${quadrantesDesp(meses, rec, perTxt)}
   <div class="card"><div class="card-h"><h2>Próximos vencimentos</h2><span class="hint">Em aberto e vencidos · <span style="color:var(--orange)">azul = a vencer</span> · <span style="color:var(--neg)">vermelho = vencido</span> · saldo acumulado = a receber − a pagar</span></div>
     ${lista.length? `<div class="tscroll"><table class="t"><thead><tr><th>Vencimento</th><th>Tipo</th><th>Fornecedor / cliente</th><th>Categoria</th><th class="r">Valor</th><th>Situação</th><th class="r">Saldo acumulado</th></tr></thead><tbody>
       ${(()=>{ let acc=0; return lista.map(l=>{ const s=stL(l); acc=Math.round((acc+(l.tipo==='R'?l.valor:-l.valor))*100)/100; return `<tr class="click ${s==='vencido'?'lin-vc':'lin-av'}" data-act="editar" data-id="${l.id}"><td class="num">${dataBR(l.vencimento)}</td><td style="white-space:nowrap">${l.tipo==='P'?'A pagar':'A receber'}</td><td><div class="cell-main">${esc(nomePessoa(l)||'—')}</div><div class="cell-sub">${esc(l.descricao||'')}</div></td><td class="cell-sub">${esc(nomeContaL(l))}</td><td class="r">${brl(l.valor)}</td><td><span class="pill ${s}">${s==='aberto'?'A vencer':ST_NOME[l.tipo][s]}</span></td><td class="r"><b style="color:${acc<0?'var(--neg)':'var(--pos)'}">${brl(acc)}</b></td></tr>`; }).join(''); })()}
     </tbody></table></div>` : `<p class="note">Nenhuma conta em aberto.</p>`}
   </div>`;
 }
-function ymSel(id,lbl,key){ const v=F[key]||hoje().slice(0,7), y=+v.slice(0,4), m=+v.slice(5,7)-1, hy=+hoje().slice(0,4);
-  const anos=[]; for(let a=Math.min(y,hy-2); a<=Math.max(y,hy+3,2030); a++) anos.push(a);
-  return `<div class="f"><label for="${id}">${lbl}</label><div class="row" style="gap:6px;flex-wrap:nowrap"><select id="${id}" style="width:auto;min-width:130px" aria-label="${lbl}: mês" data-chg="painelYM" data-k="${key}" data-p="m">${MESES.map((t,i)=>`<option value="${i}"${i===m?' selected':''}>${t}</option>`).join('')}</select><select style="width:auto;min-width:88px" aria-label="${lbl}: ano" data-chg="painelYM" data-k="${key}" data-p="y">${anos.map(a=>`<option value="${a}"${a===y?' selected':''}>${a}</option>`).join('')}</select></div></div>`; }
+/* ---------- Seletor de mês (premium) ---------- */
+const MP_ICO='<svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M3.5 10h17M8 3v4M16 3v4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>';
+const mpTxt=ym=>/^\d{4}-\d{2}$/.test(ym||'')? MESES[+ym.slice(5,7)-1]+' de '+ym.slice(0,4) : 'Selecionar';
+function mesPick(id, val, attrs, de, ate){
+  return `<div class="mp" data-de="${de||''}" data-ate="${ate||''}"><input type="hidden" id="${id}" value="${val||''}" ${attrs}>
+    <button type="button" class="mp-btn" id="${id}B" data-act="mpAbrir" aria-haspopup="dialog" aria-expanded="false">${MP_ICO}<span>${mpTxt(val)}</span><svg class="mp-car" viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="m6 9 6 6 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>`;
+}
+function mpFechar(exceto){ document.querySelectorAll('.mp.open').forEach(w=>{ if(w===exceto) return; w.classList.remove('open'); const p=w.querySelector('.mp-pop'); if(p) p.remove(); const b=w.querySelector('.mp-btn'); if(b) b.setAttribute('aria-expanded','false'); }); }
+function mpDesenhar(w, ano){
+  const val=w.querySelector('input').value, h=hoje().slice(0,7), de=w.dataset.de, ate=w.dataset.ate;
+  w.dataset.ano=ano;
+  let pop=w.querySelector('.mp-pop'); if(!pop){ pop=document.createElement('div'); pop.className='mp-pop'; pop.setAttribute('role','dialog'); pop.setAttribute('aria-label','Escolher mês'); w.appendChild(pop); }
+  pop.innerHTML=`<div class="mp-hd"><button type="button" class="mp-nav" data-act="mpAno" data-d="-1" aria-label="Ano anterior">‹</button><b>${ano}</b><button type="button" class="mp-nav" data-act="mpAno" data-d="1" aria-label="Próximo ano">›</button></div>
+    <div class="mp-grid">${MES3.map((m,i)=>{ const y=ano+'-'+pad(i+1); const c=[y===val?'sel':'', y===h?'hoje':'', (de&&ate&&y>=de&&y<=ate&&y!==val)?'in':''].join(' ');
+      return `<button type="button" class="${c}" data-act="mpSel" data-v="${y}" aria-pressed="${y===val}" title="${MESES[i]} de ${ano}">${m}</button>`; }).join('')}</div>
+    <div class="mp-ft"><button type="button" data-act="mpSel" data-v="${h}">Este mês</button><button type="button" data-act="mpSel" data-v="${ymAdd(h,-1)}">Mês passado</button></div>`;
+}
+ACT.mpAbrir=el=>{ const w=el.closest('.mp'); if(w.classList.contains('open')){ mpFechar(); return; } mpFechar(w);
+  const v=w.querySelector('input').value; w.classList.add('open'); el.setAttribute('aria-expanded','true'); mpDesenhar(w, +(v||hoje()).slice(0,4));
+  const pp=w.querySelector('.mp-pop'), r=pp.getBoundingClientRect(); if(r.right>window.innerWidth-8) pp.classList.add('dir');
+  const s=w.querySelector('.mp-grid .sel')||w.querySelector('.mp-grid .hoje')||w.querySelector('.mp-grid button'); if(s) s.focus(); };
+ACT.mpAno=el=>{ const w=el.closest('.mp'); mpDesenhar(w, +w.dataset.ano + +el.dataset.d); const b=w.querySelector(`.mp-nav[data-d="${el.dataset.d}"]`); if(b) b.focus(); };
+ACT.mpSel=el=>{ const w=el.closest('.mp'), inp=w.querySelector('input'); mpFechar(); if(inp.value===el.dataset.v) return; inp.value=el.dataset.v; inp.dispatchEvent(new Event('change',{bubbles:true})); };
+document.addEventListener('click',e=>{ const w=e.target.closest('.mp'); if(!w || !w.classList.contains('open')) mpFechar(w&&w.classList.contains('open')?w:null); });
+document.addEventListener('keydown',e=>{ const w=document.querySelector('.mp.open'); if(!w) return;
+  if(e.key==='Escape'){ mpFechar(); const b=w.querySelector('.mp-btn'); if(b) b.focus(); return; }
+  const g=[...w.querySelectorAll('.mp-grid button')], i=g.indexOf(document.activeElement); if(i<0) return;
+  const d={ArrowLeft:-1,ArrowRight:1,ArrowUp:-4,ArrowDown:4}[e.key]; if(d===undefined) return; e.preventDefault();
+  const j=i+d; if(j>=0&&j<12) g[j].focus(); else { mpDesenhar(w, +w.dataset.ano+(j<0?-1:1)); const g2=w.querySelectorAll('.mp-grid button'); g2[(j+12)%12].focus(); } });
+/* ---------- Dashboard: despesas por categoria (fixas, fixas-variáveis, variáveis) ---------- */
+const QUADS=[
+  {k:'fixa', t:'Despesas fixas', cor:'var(--rd-fixa)', txt:'Valor praticamente igual todo mês. Reduzir exige renegociar contratos.'},
+  {k:'fixavar', t:'Despesas fixas-variáveis', cor:'var(--warn)', txt:'Existem todo mês, mas o valor depende do uso. Dá para reduzir no dia a dia.'},
+  {k:'variavel', t:'Despesas variáveis', cor:'var(--rd-desp)', txt:'Sobem e descem com as vendas. Controle pelo percentual do faturamento.'}];
+let QUAD_CTX=null;
+function quadrantesDesp(meses, rec, perTxt){
+  const set=new Set(meses), Q={}; QUADS.forEach(q=>Q[q.k]={tot:0, contas:{}});
+  ativos().forEach(l=>{ if(l.tipo!=='P') return; const ym=(l.competencia||'').slice(0,7); if(!set.has(ym)) return;
+    partes(l).forEach(p=>{ const x=IDX()[p.contaId]; if(!x) return; const k=classeDe(x.c,x.g); if(!Q[k]) return; const v=+p.valor||0; if(!v) return;
+      Q[k].tot+=v; const c=Q[k].contas[p.contaId]=Q[k].contas[p.contaId]||{id:p.contaId, nome:x.c.nome, grupo:x.g.nome, v:0, n:0}; c.v+=v; c.n++; }); });
+  QUAD_CTX={set, perTxt};
+  const tot=QUADS.reduce((a,q)=>a+Q[q.k].tot,0), ger=Q.fixavar.tot+Q.variavel.tot, p=v=>rec?pct(v/rec):'—';
+  const card=q=>{ const d=Q[q.k], cs=Object.values(d.contas).sort((a,b)=>b.v-a.v), mx=cs.length?cs[0].v:1;
+    return `<div class="card quad" style="border-top:4px solid ${q.cor}">
+      <div class="quad-h"><div><h3>${q.t}</h3><span class="hint">${q.txt}</span></div>
+        <div class="quad-p"><b>${p(d.tot)}</b><span>do faturamento</span><small>${brl(d.tot)}</small></div></div>
+      ${cs.length? `<div class="quad-l">${cs.map(c=>`<button type="button" class="quad-i" data-act="quadDet" data-c="${c.id}" title="Ver lançamentos">
+          <span class="quad-n"><b>${esc(c.nome)}</b><small>${esc(c.grupo)} · ${c.n} lanç.</small></span>
+          <span class="quad-v"><b>${brl(c.v)}</b><small>${p(c.v)}</small></span>
+          <span class="quad-b"><i style="width:${(c.v/mx*100).toFixed(1)}%;background:${q.cor}"></i></span></button>`).join('')}</div>`
+        : `<p class="note">Nenhuma conta com lançamento ${perTxt.length>3?'no período':'no mês'}.</p>`}
+    </div>`; };
+  return `<div class="card"><div class="card-h"><h2>Despesas por categoria · ${esc(perTxt)}</h2><span class="hint">Contas a pagar por competência · classificação do Plano de contas · % sobre o faturamento</span></div>
+    ${!tot? vazio('Sem despesas classificadas no período','As contas aparecem aqui quando houver contas a pagar em contas classificadas como despesa fixa, fixa-variável ou variável no Plano de contas.')
+    : `<div class="tiles quad-sum">
+        <div class="tile"><small>Total das despesas (3 categorias)</small><b>${p(tot)}</b><span>${brl(tot)} · fixas ${p(Q.fixa.tot)} + fixas-variáveis ${p(Q.fixavar.tot)} + variáveis ${p(Q.variavel.tot)}</span></div>
+        <div class="tile pos"><small>Gerenciáveis (fixas-variáveis + variáveis)</small><b>${p(ger)}</b><span>${brl(ger)} · onde a empresa consegue reduzir</span></div>
+      </div>
+      ${!rec?'<p class="note" style="margin-top:8px">Sem faturamento no período: os percentuais aparecem quando houver receita lançada.</p>':''}
+      <div class="quads">${QUADS.map(card).join('')}</div>`}
+  </div>`;
+}
+ACT.quadDet=el=>{ if(!QUAD_CTX) return; const id=el.dataset.c, out=[];
+  ativos().forEach(l=>{ if(l.tipo!=='P' || !QUAD_CTX.set.has((l.competencia||'').slice(0,7))) return; partes(l).forEach(p=>{ if(p.contaId===id) out.push({l, valor:+p.valor||0, contaId:id, data:l.competencia}); }); });
+  abrirDetalhe(nomeConta(id), out, 'Contas a pagar · '+QUAD_CTX.perTxt+' · por competência'); };
+function ymSel(id,lbl,key){ const v=F[key]||hoje().slice(0,7), rng=key==='painelDe'||key==='painelAte';
+  return `<div class="f"><label for="${id}B">${lbl}</label>${mesPick(id, v, 'data-chg="painelYM2" data-k="'+key+'"', rng?F.painelDe:'', rng?F.painelAte:'')}</div>`; }
+CHG.painelYM2=el=>{ const k=el.dataset.k; if(!/^\d{4}-\d{2}$/.test(el.value)) return; F[k]=el.value;
+  if(k==='painelDe' && F.painelAte<F.painelDe) F.painelAte=F.painelDe;
+  if(k==='painelAte' && F.painelDe>F.painelAte) F.painelDe=F.painelAte;
+  render(); };
 CHG.painelYM=el=>{ const k=el.dataset.k, v=F[k]||hoje().slice(0,7); let y=+v.slice(0,4), m=+v.slice(5,7)-1;
   if(el.dataset.p==='m') m=+el.value; else y=+el.value;
   F[k]=y+'-'+pad(m+1);
@@ -2077,8 +2194,8 @@ function vPlano(k){
   return `<div class="bar" style="align-items:center"><p class="note" style="max-width:760px;flex:1 1 320px">${F_.txt}</p>${botoesExp('plano_'+k)}</div>
   ${F_.secoes.map(sec=>{ const gs=gruposDe(sec).filter(g=>!F_.g||F_.g(g));
     return `<div class="card"><div class="card-h"><div><span class="tag">${SECOES[sec].nat==='R'?'Entrada':'Saída'}</span><h2>${esc(SECOES[sec].nome)}</h2></div><button class="btn sm primary" data-act="novoGrupo" data-sec="${sec}" data-ins="${F_.novoInsumo?1:0}">+ Novo grupo</button></div>
-      <div class="sec">${gs.map(g=>`<div class="grp"><div class="grp-h"><b>${esc(g.nome)}</b>${g.secao==='csv'?`<span class="pill">${g.insumo?'insumo':'não é insumo'}</span>`:''}${SECOES[g.secao].nat==='P'?`<select class="cl-sel" data-chg="classeGrupo" data-g="${g.id}" aria-label="Classificar o grupo inteiro"><option value="_">Classificar grupo inteiro…</option>${Object.keys(CLASSES).map(k=>`<option value="${k}">${CLASSES[k]}</option>`).join('')}<option value="_fora">Fora do ponto de equilíbrio</option></select>`:''}<button class="btn sm primary" data-act="novaConta" data-g="${g.id}">+ Conta</button><button class="btn sm" data-act="renGrupo" data-g="${g.id}">Editar</button><button class="btn sm danger" data-act="delGrupo" data-g="${g.id}">Excluir</button></div>
-        <ul>${g.contas.map(c=>`<li class="${c.ativo===false?'off':''}"><span>${esc(c.nome)}</span>${SECOES[g.secao].nat==='P'?`<select class="cl-sel" data-chg="classeConta" data-g="${g.id}" data-c="${c.id}" aria-label="Classificação de ${esc(c.nome)}" title="Classificação para o ponto de equilíbrio">${classeOptions(classeDe(c,g))}</select>`:''}<button class="btn sm" data-act="renConta" data-g="${g.id}" data-c="${c.id}">Editar</button>${uso[c.id]?`<button class="btn sm ghost" data-act="atvConta" data-g="${g.id}" data-c="${c.id}">${c.ativo===false?'Reativar':'Desativar'}</button>`:''}<button class="btn sm danger" data-act="delConta" data-g="${g.id}" data-c="${c.id}">Excluir</button></li>`).join('') || '<li><span class="hint">Sem contas. Toque em "+ Conta".</span></li>'}</ul></div>`).join('') || `<p class="note">Nenhum grupo. Toque em "+ Novo grupo".</p>`}</div></div>`; }).join('')}`;
+      <div class="sec">${gs.map(g=>`<div class="grp"><div class="grp-h"><b>${esc(g.nome)}</b>${g.secao==='csv'?`<span class="pill">${g.insumo?'insumo':'não é insumo'}</span>`:''}${SECOES[g.secao].nat==='P'?`<select class="cl-sel" data-chg="classeGrupo" data-g="${g.id}" aria-label="Classificar o grupo inteiro"><option value="_">Classificar grupo inteiro…</option>${classesPara(g).map(k=>`<option value="${k}">${CLASSES[k]}</option>`).join('')}<option value="_fora">Fora do ponto de equilíbrio</option></select>`:''}<button class="btn sm primary" data-act="novaConta" data-g="${g.id}">+ Conta</button><button class="btn sm" data-act="renGrupo" data-g="${g.id}">Editar</button><button class="btn sm danger" data-act="delGrupo" data-g="${g.id}">Excluir</button></div>
+        <ul>${g.contas.map(c=>`<li class="${c.ativo===false?'off':''}"><span>${esc(c.nome)}</span>${SECOES[g.secao].nat==='P'?`<select class="cl-sel" data-chg="classeConta" data-g="${g.id}" data-c="${c.id}" aria-label="Classificação de ${esc(c.nome)}" title="Classificação para o ponto de equilíbrio">${classeOptions(classeDe(c,g),g)}</select>`:''}<button class="btn sm" data-act="renConta" data-g="${g.id}" data-c="${c.id}">Editar</button>${uso[c.id]?`<button class="btn sm ghost" data-act="atvConta" data-g="${g.id}" data-c="${c.id}">${c.ativo===false?'Reativar':'Desativar'}</button>`:''}<button class="btn sm danger" data-act="delConta" data-g="${g.id}" data-c="${c.id}">Excluir</button></li>`).join('') || '<li><span class="hint">Sem contas. Toque em "+ Conta".</span></li>'}</ul></div>`).join('') || `<p class="note">Nenhum grupo. Toque em "+ Novo grupo".</p>`}</div></div>`; }).join('')}`;
 }
 function pedirNome(titulo, atual, ok){ abrirModal(titulo, `<div class="f"><label for="nNome">Nome</label><input id="nNome" value="${esc(atual||'')}"></div>`, `<span></span><div class="row"><button class="btn" data-m="fechar">Cancelar</button><button class="btn primary" data-m="ok">Salvar</button></div>`, { ok:()=>{ const n=mv('nNome').trim(); if(!n){ toast('Informe o nome.'); return; } ok(n); salvarDoc('plano'); fecharModal(); toast('Plano de contas atualizado'); } }, true); }
 const grupo=id=>S.plano.grupos.find(g=>g.id===id);
@@ -2663,9 +2780,9 @@ REL_EXP.rel_formas=()=>{ const ano=F.formasAno; const M={};
 
 
 /* ======================= CLASSIFICAÇÃO DE CUSTOS E PONTO DE EQUILÍBRIO ======================= */
-const CLASSES={custovar:'Custo variável (insumos)', variavel:'Despesa variável', imposto:'Impostos', financeira:'Despesas financeiras', fixa:'Despesa fixa', cmo:'CMO (mão de obra)'};
-const CLASSE_CURTA={custovar:'Custo var.', fixa:'Fixa', variavel:'Variável', cmo:'CMO', imposto:'Imposto', financeira:'Financeira', '':'Fora do PE'};
-const TRAT_PADRAO={custovar:'V', fixa:'F', variavel:'V', cmo:'F', imposto:'V', financeira:'V'};
+const CLASSES={custovar:'Custo variável', custofixo:'Custo fixo', cmo:'CMO (mão de obra)', fixa:'Despesa fixa', fixavar:'Despesa fixa-variável', variavel:'Despesa variável', imposto:'Impostos', financeira:'Despesas financeiras'};
+const CLASSE_CURTA={custovar:'Custo variável', custofixo:'Custo fixo', fixa:'Desp. fixa', fixavar:'Desp. fixa-variável', variavel:'Desp. variável', cmo:'CMO', imposto:'Imposto', financeira:'Financeira', '':'Fora do PE'};
+const TRAT_PADRAO={custovar:'V', custofixo:'F', fixa:'F', fixavar:'F', variavel:'V', cmo:'F', imposto:'V', financeira:'V'};
 function classePadrao(g){ if(!g) return ''; const n=norm(g.nome);
   if(g.secao==='perdas') return 'custovar';
   if(g.secao==='deducoes') return /IMPOST|TAXAS$/.test(n)&&!/FINANC|ANTECIP/.test(n)?'imposto': /FINANC|ANTECIP|CART/.test(n)?'financeira':'variavel';
@@ -2675,7 +2792,10 @@ function classePadrao(g){ if(!g) return ''; const n=norm(g.nome);
   if(g.secao==='ir') return 'imposto';
   return ''; }
 const classeDe=(c,g)=> c && c.classe!==undefined ? c.classe : classePadrao(g);
-const classeOptions=sel=>Object.keys(CLASSES).map(k=>`<option value="${k}"${sel===k?' selected':''}>${CLASSES[k]}</option>`).join('')+`<option value=""${!sel?' selected':''}>Fora do ponto de equilíbrio</option>`;
+/* Fixa-variável vale só para despesas operacionais (aluguel, água, luz, telefone, contador); custos não usam */
+/* Custos (CSV e perdas) usam só classes de custo; despesas operacionais, as três de despesa */
+const classesPara=g=>{ if(!g) return Object.keys(CLASSES); if(g.secao==='csv'||g.secao==='perdas') return ['custovar','custofixo','cmo']; if(g.secao==='desp_op') return ['fixa','fixavar','variavel']; return ['fixa','variavel','imposto','financeira']; };
+const classeOptions=(sel,g)=>classesPara(g).concat(sel&&CLASSES[sel]&&!classesPara(g).includes(sel)?[sel]:[]).map(k=>`<option value="${k}"${sel===k?' selected':''}>${CLASSES[k]}</option>`).join('')+`<option value=""${!sel?' selected':''}>Fora do ponto de equilíbrio</option>`;
 const tratPE=()=>Object.assign({},TRAT_PADRAO,S.plano.peTrat||{});
 CHG.classeConta=el=>{ const g=grupo(el.dataset.g), c=g&&g.contas.find(x=>x.id===el.dataset.c); if(!c) return; c.classe=el.value; salvarDoc('plano'); el.closest('li').querySelector('.cl-tag')?.setAttribute('data-cl',el.value); toast(`${c.nome}: ${el.value?CLASSES[el.value]:'fora do ponto de equilíbrio'}`); };
 CHG.classeGrupo=el=>{ if(el.value==='_') return; const g=grupo(el.dataset.g); if(!g) return; const v=el.value==='_fora'?'':el.value; g.contas.forEach(c=>c.classe=v); salvarDoc('plano'); render(); toast(`Grupo ${g.nome}: todas as contas como ${v?CLASSES[v]:'fora do ponto de equilíbrio'}`); };
@@ -2684,8 +2804,8 @@ CHG.classeGrupo=el=>{ if(el.value==='_') return; const g=grupo(el.dataset.g); if
 function pedirConta(titulo, g, c, ok){
   const comCl=SECOES[g.secao].nat==='P', cl=c?classeDe(c,g):classePadrao(g);
   abrirModal(titulo, `<div class="f"><label for="nNome">Nome da conta</label><input id="nNome" value="${esc(c?c.nome:'')}"></div>
-    ${comCl?`<div class="f"><label for="nClasse">Classificação (para o ponto de equilíbrio)</label><select id="nClasse">${classeOptions(cl)}</select></div>
-    <p class="note" style="margin:0">Custo variável: o que o serviço consome (tintas, materiais, peças). Despesa variável: incide sobre a venda (cartão, antecipação, comissão, motoboy). Fixa: não muda com o faturamento (aluguel, salários). CMO: mão de obra dos serviços. Impostos e financeiras: incidem sobre as vendas (simples, ISS, taxas de cartão).</p>`:''}`,
+    ${comCl?`<div class="f"><label for="nClasse">Classificação (para o ponto de equilíbrio)</label><select id="nClasse">${classeOptions(cl,g)}</select></div>
+    <p class="note" style="margin:0">${g.secao==='csv'||g.secao==='perdas' ? 'Custo variável: acompanha os serviços feitos (tintas, catalisador, massa, lixas). Custo fixo: custo de produção que não muda com o volume. CMO: mão de obra dos serviços.' : g.secao==='desp_op' ? 'Despesa fixa: valor praticamente igual todo mês (aluguel, contador, sistemas). Fixa-variável: existe todo mês, mas o valor oscila com o uso (água, luz, telefone, combustível). Variável: sobe e desce com as vendas (frete, motoboy, comissões).' : 'Impostos e financeiras incidem sobre as vendas (Simples, ISS, taxas de cartão, antecipação); são tratados como variáveis no ponto de equilíbrio.'}</p>`:''}`,
     `<span></span><div class="row"><button class="btn" data-m="fechar">Cancelar</button><button class="btn primary" data-m="ok">Salvar</button></div>`,
     { ok:()=>{ const n=mv('nNome').trim(); if(!n){ toast('Informe o nome.'); return; } ok(n, comCl?mv('nClasse'):undefined); salvarDoc('plano'); fecharModal(); toast('Plano de contas atualizado'); } }, true); }
 
