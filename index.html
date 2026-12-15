@@ -1610,14 +1610,35 @@ function formBaixa(l){
     <div class="f s2"><label for="bValor">Valor ${P?'pago':'recebido'} (R$)</label><input id="bValor" class="n" inputmode="decimal" value="${fmoney(l.valor)}"></div>
     <div class="f s3"><label for="bForma">Forma de ${P?'pagamento':'recebimento'} (como)</label><select id="bForma">${formaOptions(l.forma,l.tipo)}</select></div>
     <div class="f s3"><label for="bBanco">Conta bancária (${P?'de onde saiu':'onde entrou'})</label><select id="bBanco">${bancoOptions(S.bancos.itens[0]?S.bancos.itens[0].id:'')}</select></div>
-  </div>`;
+  </div>
+  <div id="bParc"></div>`;
+  /* Baixa parcial: valor menor que o título (sem contar juros/desconto informados) → o saldo fica em aberto num novo título, ou vira desconto */
+  let modoDif='saldo';
+  const principal=()=>Math.round((parseNum(mv('bValor'))-parseNum(mv('bJuros'))+parseNum(mv('bDesc')))*100)/100;
+  const parcUI=()=>{ const box=$('#sheet').querySelector('#bParc'); if(!box) return; const pr=principal(), falta=Math.round((l.valor-pr)*100)/100;
+    box.innerHTML= pr>0 && falta>=0.01 ? `<div class="warnbox" style="margin-top:12px"><b>${P?'Pagamento':'Recebimento'} menor que o título: faltam ${brl(falta)}.</b> O que fazer com a diferença?
+      <div class="chips" role="group" aria-label="Diferença" style="margin-top:8px"><button type="button" data-m="difSaldo" aria-pressed="${modoDif==='saldo'}">Baixa parcial · saldo de ${brl(falta)} fica em aberto</button><button type="button" data-m="difDesc" aria-pressed="${modoDif==='desc'}">Dar como desconto</button></div>
+      <p class="note" style="margin-top:6px">${modoDif==='saldo'?`O título fica dividido em dois: ${brl(pr)} ${P?'pago':'recebido'} agora e ${brl(falta)} ${P?'a pagar':'a receber'}, com o mesmo vencimento (${dataBR(l.vencimento)}), que você pode alterar depois. O total no DRE não muda.`:`O título é encerrado e ${brl(falta)} ficam como desconto concedido.`}</p></div>` : ''; };
   const recalc=()=>{ const v=l.valor+parseNum(mv('bJuros'))-parseNum(mv('bDesc')); $('#sheet').querySelector('#bValor').value=fmoney(Math.max(0,v)); };
   abrirModal(P?'Baixar conta a pagar':'Receber conta', corpo, `<span></span><div class="row"><button class="btn" data-m="fechar">Cancelar</button><button class="btn primary" data-m="ok">${P?'Confirmar pagamento':'Confirmar recebimento'}</button></div>`, {
-    input:el=>{ if(el.id==='bJuros'||el.id==='bDesc') recalc(); },
+    input:el=>{ if(el.id==='bJuros'||el.id==='bDesc') recalc(); parcUI(); },
+    difSaldo:()=>{ modoDif='saldo'; parcUI(); }, difDesc:()=>{ modoDif='desc'; parcUI(); },
     ok:()=>{ const v=Math.round(parseNum(mv('bValor'))*100)/100; if(!(v>0)){ toast('Informe o valor.'); return; }
-      l.status='pago'; l.pagamento={data:mv('bData')||hoje(), valor:v, juros:parseNum(mv('bJuros')), desconto:parseNum(mv('bDesc')), bancoId:mv('bBanco'), forma:mv('bForma')};
-      touch(l); salvarCol('lancamentos'); fecharModal(); toast(P?'Pagamento registrado':'Recebimento registrado'); }
+      const pr=principal(), falta=Math.round((l.valor-pr)*100)/100; let desc=parseNum(mv('bDesc')), novo=null;
+      if(falta>=0.01 && pr>0){ if(modoDif==='saldo') novo=dividirTitulo(l, pr); else desc=Math.round((desc+falta)*100)/100; }
+      l.status='pago'; l.pagamento={data:mv('bData')||hoje(), valor:v, juros:parseNum(mv('bJuros')), desconto:desc, bancoId:mv('bBanco'), forma:mv('bForma')};
+      touch(l); salvarCol('lancamentos'); fecharModal(); toast(novo? `${P?'Pagamento':'Recebimento'} parcial registrado · saldo de ${brl(novo.valor)} em aberto` : (P?'Pagamento registrado':'Recebimento registrado')); }
   }, true);
+}
+
+/* Divide o título na baixa parcial: o original fica com o valor baixado e um novo título (mesma conta, rateio proporcional, competência e vencimento) leva o saldo */
+function dividirTitulo(l, pago){
+  const tot=l.valor, saldo=Math.round((tot-pago)*100)/100, f=tot?pago/tot:0;
+  const div=(ps,fat,alvo)=>{ const r=ps.map(p=>Object.assign({},p,{valor:Math.round(p.valor*fat*100)/100})); const d=Math.round((alvo-r.reduce((a,p)=>a+p.valor,0))*100)/100; if(r.length&&d){ const m=r.reduce((a,p)=>p.valor>a.valor?p:a,r[0]); m.valor=Math.round((m.valor+d)*100)/100; } return r; };
+  const n=clone(l); n.id=uid(); delete n.pagamento; delete n.criadoEm; delete n.atualizadoEm; n.status='aberto'; n.valor=saldo; n.saldoDe=l.id;
+  n.descricao=String(l.descricao||'').replace(/\s*\(saldo\)$/,'')+' (saldo)';
+  if(l.rateio&&l.rateio.length){ const r0=l.rateio; l.rateio=div(r0,f,pago); n.rateio=div(r0,1-f,saldo); }
+  l.valor=pago; touch(n); S.lancamentos.push(n); return n;
 }
 
 /* ======================= BAIXA EM BLOCO ======================= */
