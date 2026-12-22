@@ -1940,8 +1940,9 @@ const ICO_XLS='<svg viewBox="0 0 24 24" width="16" height="16" fill="none" strok
 /* Relatório (PDF/Excel) de uma abertura de valor: resumo por conta + lançamentos, no mesmo padrão dos relatórios do ERP */
 function relDetalhe(titulo, itens, sub, porConta){
   const linhas=[], ks=Object.keys(porConta||{}).sort((a,b)=>Math.abs(porConta[b])-Math.abs(porConta[a]));
-  if(ks.length>1){ linhas.push({v:['Resumo por conta','','','','','',''], span:7, estilo:'secao'});
-    ks.forEach(k=>linhas.push({v:[nomeConta(k)||'Sem categoria','','','','','',Math.abs(porConta[k])], span:6, nivel:1}));
+  if(ks.length>1){ const totP=ks.filter(k=>porConta[k]>0).reduce((a,k)=>a+porConta[k],0), totR=ks.filter(k=>porConta[k]<0).reduce((a,k)=>a-porConta[k],0), misto=totP&&totR;
+    linhas.push({v:['Resumo por conta','','','','',misto?'% do grupo':'% do total','Valor (R$)'], span:5, estilo:'secao', al:{5:'right',6:'right'}});
+    ks.forEach(k=>{ const v=porConta[k], base=v>0?totP:totR; linhas.push({v:[nomeConta(k)||'Sem categoria','','','','',base?pct(Math.abs(v)/base):'',Math.abs(v)], span:5, nivel:1, al:{5:'right'}}); });
     linhas.push({v:['Lançamentos','','','','','',''], span:7, estilo:'secao'}); }
   itens.forEach(x=>{ const l=x.l, st=stL(l); linhas.push({v:[dataBR(x.data), l.tipo==='P'?'A pagar':'A receber', nomePessoa(l)||'—', [l.descricao||'', l.documento||''].filter(Boolean).join(' · '), nomeConta(x.contaId)+(l.rateio&&l.rateio.length>1?' (parte de '+brl(l.valor)+')':''), x.prev?'Previsto':ST_NOME[l.tipo][st], x.valor]}); });
   const tR=itens.filter(x=>x.l.tipo==='R').reduce((a,x)=>a+x.valor,0), tP=itens.filter(x=>x.l.tipo==='P').reduce((a,x)=>a+x.valor,0);
@@ -2903,6 +2904,7 @@ function gerarPDF(R){
     columnStyles:Object.fromEntries(R.cols.map((c,i)=>[i,{halign:al[i], cellWidth:c.w||'auto'}])),
     didParseCell:d=>{ if(d.section==='head'){ d.cell.styles.halign=al[d.column.index]; return; } if(d.section!=='body') return; const l=R.linhas[d.row.index];
       if(d.column.index===0 && l.nivel) d.cell.styles.cellPadding={top:1.6,bottom:1.6,right:2,left:2+l.nivel*5};
+      if(l.al && l.al[d.column.index]) d.cell.styles.halign=l.al[d.column.index];
       if(l.estilo==='secao'){ d.cell.styles.fillColor=[223,240,240]; d.cell.styles.fontStyle='bold'; d.cell.styles.textColor=TEAL; }
       if(l.estilo==='grupo'){ d.cell.styles.fillColor=[244,247,248]; d.cell.styles.fontStyle='bold'; }
       if(l.estilo==='det'){ d.cell.styles.textColor=CINZA; d.cell.styles.fontSize=7.4; }
@@ -2928,7 +2930,7 @@ async function gerarXLSX(R){
   const FMT={moeda:'#,##0.00;[Red]-#,##0.00', pct:'0.0%', int:'0', num:'#,##0.###'};
   R.linhas.forEach((l,ri)=>{ const row=ws.getRow(6+ri);
     l.v.forEach((v,i)=>{ const c=row.getCell(i+1), tipo=R.cols[i].tipo; c.value=(v===''||v===null||v===undefined)?null:v; if(typeof v==='number' && FMT[tipo]) c.numFmt=FMT[tipo];
-      c.alignment={horizontal:tipo&&tipo!=='txt'?'right':'left', vertical:'top', indent:i===0&&l.nivel?l.nivel*2:0, wrapText:i===0};
+      c.alignment={horizontal:(l.al&&l.al[i])||(tipo&&tipo!=='txt'?'right':'left'), vertical:'top', indent:i===0&&l.nivel?l.nivel*2:0, wrapText:i===0};
       const fonte={size:10, color:{argb:'FF18233A'}};
       if(l.estilo==='secao'){ fonte.bold=true; fonte.color={argb:TEAL}; c.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FFDFF0F0'}}; }
       if(l.estilo==='grupo'){ fonte.bold=true; c.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FFF4F7F8'}}; }
