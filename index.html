@@ -1225,7 +1225,7 @@ const P27_FIX=[
 const P27=Object.assign({sel:null, cresc:20, rampa:'gradual', cvMeta:null, dvMeta:null,
   reaj:{cmo:6, custofixo:5, fixa:5, fixavar:0}, reajMes:{cmo:5, custofixo:1, fixa:1, fixavar:1}, novas:0, novasMes:1, lucroMeta:0}, LS.get('plan27',{}));
 const p27Salvar=()=>LS.set('plan27',P27);
-const p27Brl=n=>(n||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL',maximumFractionDigits:0});
+const p27Brl=n=>(n||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL',minimumFractionDigits:2,maximumFractionDigits:2});
 const p27Num=(n,d=0)=>(n||0).toLocaleString('pt-BR',{minimumFractionDigits:d,maximumFractionDigits:d});
 function p27Dados(){
   const T=tratPE(), M={}; const mes=ym=>M[ym]||(M[ym]={rec:0, cv:0, dv:0, fix:{}, contas:{}, itens:{}});
@@ -1328,7 +1328,7 @@ function vPlan27(){
       <tr style="${MC}"><td class="cell-main">(=) Margem de contribuição</td><td class="r">${bb(B.mc)}</td><td class="r">${pct(B.mcP)}</td><td></td><td class="r">${bb(t.mc/12)}</td><td class="r">${pct(t.mcP)}</td></tr>
       ${P27_FIX.filter(f=>B.fix[f.k]).map(f=>`<tr><td><b>${f.t}</b><div class="cell-sub">${f.d}</div>${det(B.contas[f.k])}</td><td class="r">${bb(B.fix[f.k])}</td><td class="r">${pct(B.rec?B.fix[f.k]/B.rec:0)}</td>
         <td>${inp('reaj.'+f.k,p27Num(P27.reaj[f.k],1),70)} % ${f.k==='fixavar'?'(negativo = meta de redução)':'de reajuste'} ${mesSel('reajMes.'+f.k,P27.reajMes[f.k])}</td><td class="r">${bb(t.fx[f.k]/12)}</td><td class="r">${pct(t.rec?t.fx[f.k]/t.rec:0)}</td></tr>`).join('')}
-      <tr><td><b>Novas despesas fixas</b><div class="cell-sub">Contratações, marketing, equipamento, ampliação. Valor por mês.</div></td><td class="r">—</td><td class="r">—</td><td>R$ ${inp('novas',p27Num(P27.novas,0),100)} por mês ${mesSel('novasMes',P27.novasMes)}</td><td class="r">${bb(t.novas/12)}</td><td class="r">${pct(t.rec?t.novas/t.rec:0)}</td></tr>
+      <tr><td><b>Novas despesas fixas</b><div class="cell-sub">Contratações, marketing, equipamento, ampliação. Valor por mês.</div></td><td class="r">—</td><td class="r">—</td><td>R$ ${inp('novas',p27Num(P27.novas,2),120)} por mês ${mesSel('novasMes',P27.novasMes)}</td><td class="r">${bb(t.novas/12)}</td><td class="r">${pct(t.rec?t.novas/t.rec:0)}</td></tr>
       <tr style="${HL}"><td class="cell-main">(−) Custos e despesas fixas</td><td class="r">${bb(B.cf)}</td><td class="r">${pct(B.rec?B.cf/B.rec:0)}</td><td></td><td class="r">${bb(t.cf/12)}</td><td class="r">${pct(t.rec?t.cf/t.rec:0)}</td></tr>
       <tr style="${RS}"><td class="cell-main">(=) Resultado operacional</td><td class="r ${B.res<0?'neg-t':''}"><b>${bb(B.res)}</b></td><td class="r">${pct(B.rec?B.res/B.rec:0)}</td><td></td><td class="r ${t.res<0?'neg-t':''}"><b>${bb(t.res/12)}</b></td><td class="r">${pct(t.rec?t.res/t.rec:0)}</td></tr>
     </tbody></table></div>
