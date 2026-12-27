@@ -713,8 +713,8 @@ function planoPadrao(){
     ['deducoes','Despesas variáveis',['Despesa com motoboy','Despesa com frete de peças']],
     ['csv','Tintas + materiais',['Preto','Branco','Prata','Verde','Vermelho','Azul','Catalisador','Diluente','Verniz','Thinner','Outros','Outros Mercado Livre'],true],
     ['csv','Peças',['Lixas','Parafusos','Outros'],true],
-    ['csv','Mão de obra',['Mão de obra caminhões','Mão de obra carros','Mão de obra (outros)','Horas extras']],
-    ['desp_op','Despesas com pessoal',['Salários','Adiantamento de salários','Horas extras','FGTS s/ folha de pagamento','FGTS rescisório','Rescisões','Férias','13º salário','INSS - empresa','INSS - funcionários','DARF IR sobre folha de pagamento','Vale transporte','Alimentação funcionário',"Uniformes e EPI's"]],
+        ['desp_op','Despesas com pessoal',['Salários','Adiantamento de salários','Horas extras','FGTS s/ folha de pagamento','FGTS rescisório','Rescisões','Férias','13º salário','INSS - empresa','INSS - funcionários','DARF IR sobre folha de pagamento','Vale transporte','Alimentação funcionário',"Uniformes e EPI's"]],
+    ['desp_op','Mão de obra de terceiros',['Mão de obra caminhões','Mão de obra carros','Mão de obra (outros)']],
     ['desp_op','Pró-labore',['Pró-labore Daniela','Pró-labore Dionatan']],
     ['desp_op','Despesa predial',['Manutenção predial','Mão de obra predial']],
     ['desp_op','Despesas administrativas',['Aluguel pavilhão','Água','Energia elétrica','IPTU','DARF','ISSQN','IPVA','Combustível empresa','Seguros veículos','Seguro predial','Material de limpeza','Material utensílios','Material de escritório','Material descartável','Telefone celular','Telefone fixo e internet','Certificado digital','Domínio e provedor site e e-mails','Frete','Uber','Gráfica','Correios/Sedex','Alvarás','Serviços gerais limpeza/manut.','PPCI']],
@@ -808,11 +808,18 @@ function migrarClasses(){ if(!S.plano||!Array.isArray(S.plano.grupos)) return fa
 function moverMEI(){ if(!S.plano||!Array.isArray(S.plano.grupos)||S.plano.meiMig) return false; const ops=S.plano.grupos.filter(g=>g.secao==='desp_op'), adm=ops.find(g=>/ADMINISTR/.test(norm(g.nome)))||ops[0]; if(!adm) return false;
   S.plano.meiMig=true; S.plano.grupos.forEach(g=>{ if(g.secao!=='deducoes') return; g.contas.filter(c=>norm(c.nome).trim()==='MEI').forEach(c=>{ g.contas.splice(g.contas.indexOf(c),1); c.classe='fixa'; adm.contas.push(c); }); });
   if(typeof idxV!=='undefined') idxV++; return true; }
-/* Dez/2026: custo variável em dois tipos. Cartão, antecipação, frete, motoboy e mão de obra terceirizada vão para "outros custos"; tintas, materiais e peças ficam em "insumos" */
+/* Dez/2026: custo variável em dois tipos. Cartão, antecipação, frete e motoboy vão para "outros custos"; tintas, materiais e peças ficam em "insumos" */
 function dividirCustoVar(){ if(!S.plano||!Array.isArray(S.plano.grupos)||S.plano.custoOutMig) return false; S.plano.custoOutMig=true;
-  S.plano.grupos.forEach(g=>{ if(g.secao==='deducoes'||(g.secao==='csv'&&/MAO DE OBRA/.test(norm(g.nome)))) g.contas.forEach(c=>{ if(c.classe==='custovar') c.classe='custoout'; }); });
+  S.plano.grupos.forEach(g=>{ if(g.secao==='deducoes') g.contas.forEach(c=>{ if(c.classe==='custovar') c.classe='custoout'; }); });
   if(typeof idxV!=='undefined') idxV++; return true; }
-function migrarPlano(){ const a=migrarPlanoV2(), b=garantirVendaPecas(), c=migrarCustoVar(), d=garantirInstalacao(), e=migrarClasses(), h=moverMEI(), i=dividirCustoVar(); return a||b||c||d||e||h||i; }
+/* Dez/2026: terceirizados e horas extras são despesa variável, depois da margem. O grupo sai do CSV com as mesmas contas (os lançamentos acompanham); "Horas extras" repetida fica desativada */
+function moverMaoDeObra(){ if(!S.plano||!Array.isArray(S.plano.grupos)||S.plano.moDespMig) return false; S.plano.moDespMig=true; const gs=S.plano.grupos;
+  gs.filter(g=>g.secao==='csv'&&/MAO DE OBRA/.test(norm(g.nome))).forEach(g=>{ const he=c=>/^HORAS? EXTRAS?$/.test(norm(c.nome).trim()), jaTem=gs.some(x=>x.secao==='desp_op'&&x.contas.some(c=>c.ativo!==false&&he(c)));
+    g.contas.forEach(c=>{ c.classe=c.classe==='custofixo'?'fixa':c.classe===''?'':'variavel'; if(jaTem&&he(c)) c.ativo=false; });
+    g.secao='desp_op'; g.exCsv=true; if(norm(g.nome).trim()==='MAO DE OBRA') g.nome='Mão de obra de terceiros';
+    gs.splice(gs.indexOf(g),1); const i=gs.findIndex(x=>x.secao==='desp_op'&&/PESSOAL/.test(norm(x.nome))); gs.splice(i<0?gs.length:i+1,0,g); });
+  if(typeof idxV!=='undefined') idxV++; return true; }
+function migrarPlano(){ const a=migrarPlanoV2(), b=garantirVendaPecas(), c=migrarCustoVar(), d=garantirInstalacao(), e=migrarClasses(), h=moverMEI(), i=dividirCustoVar(), j=moverMaoDeObra(); return a||b||c||d||e||h||i||j; }
 function migrarPlanoV2(){
   if((S.plano.versao||1)>=2) return false;
   const usados=new Set(); S.lancamentos.forEach(l=>partes(l).forEach(p=>usados.add(p.contaId)));
@@ -1455,7 +1462,7 @@ function vPlan27(){
     <div class="tscroll" style="margin-top:14px"><table class="t p27-prem"><thead><tr><th>Estrutura de custos</th><th class="r">Base (média/mês)</th><th class="r">% fat.</th><th>Premissa 2027</th><th class="r">2027 (média/mês)</th><th class="r">% fat.</th></tr></thead><tbody>
       <tr style="${HL}"><td class="cell-main">Faturamento</td><td class="r">${bb(B.rec)}</td><td class="r">100,0%</td><td>+ ${p27Num(P27.cresc,1)}% no ano</td><td class="r">${bb(t.rec/12)}</td><td class="r">100,0%</td></tr>
       <tr><td><b>Custos variáveis · insumos</b><div class="cell-sub">Tintas, materiais, peças e variação de estoque.</div>${det(B.contas.cv,'cv')}</td><td class="r">${bb(B.cv)}</td><td class="r">${pct(B.cvP)}</td><td>${inp('cvMeta',p27Num(P27.cvMeta!==null?P27.cvMeta:B.cvP*100,1),80)} % do faturamento</td><td class="r">${bb(t.cv/12)}</td><td class="r">${pct(R.cvP)}</td></tr>
-      <tr><td><b>Custos variáveis · outros custos</b><div class="cell-sub">Taxas de cartão, antecipação de boletos, frete, motoboy e serviços de terceiros.</div>${det(B.contas.co,'co')}</td><td class="r">${bb(B.co)}</td><td class="r">${pct(B.coP)}</td><td>${inp('coMeta',p27Num(P27.coMeta!==null?P27.coMeta:B.coP*100,1),80)} % do faturamento</td><td class="r">${bb(t.co/12)}</td><td class="r">${pct(R.coP)}</td></tr>
+      <tr><td><b>Custos variáveis · outros custos</b><div class="cell-sub">Taxas de cartão, antecipação de boletos, frete e motoboy.</div>${det(B.contas.co,'co')}</td><td class="r">${bb(B.co)}</td><td class="r">${pct(B.coP)}</td><td>${inp('coMeta',p27Num(P27.coMeta!==null?P27.coMeta:B.coP*100,1),80)} % do faturamento</td><td class="r">${bb(t.co/12)}</td><td class="r">${pct(R.coP)}</td></tr>
       <tr><td><b>Impostos sobre a venda</b><div class="cell-sub">Simples, ISS, PIS, COFINS e ICMS lançados em Deduções da receita.</div>${det(B.contas.dv,'dv')}</td><td class="r">${bb(B.dv)}</td><td class="r">${pct(B.dvP)}</td><td>${inp('dvMeta',p27Num(P27.dvMeta!==null?P27.dvMeta:B.dvP*100,1),80)} % do faturamento</td><td class="r">${bb(t.dv/12)}</td><td class="r">${pct(R.dvP)}</td></tr>
       <tr style="${MC}"><td class="cell-main">(=) Margem de contribuição</td><td class="r">${bb(B.mc)}</td><td class="r">${pct(B.mcP)}</td><td></td><td class="r">${bb(t.mc/12)}</td><td class="r">${pct(t.mcP)}</td></tr>
       ${P27_FIX.filter(f=>B.fix[f.k]).map(f=>`<tr><td><b>${f.t}</b><div class="cell-sub">${f.d}</div>${det(B.contas[f.k],f.k)}</td><td class="r">${bb(B.fix[f.k])}</td><td class="r">${pct(B.rec?B.fix[f.k]/B.rec:0)}</td>
@@ -3270,7 +3277,7 @@ function classePadrao(g){ if(!g) return ''; const n=norm(g.nome);
   if(g.secao==='perdas') return 'custovar';
   if(g.secao==='deducoes') return /IMPOST|TAXAS$/.test(n)&&!/FINANC|ANTECIP/.test(n)?'imposto':'custoout';
   if(g.secao==='csv') return /MAO DE OBRA/.test(n)?'cmo':'custovar';
-  if(g.secao==='desp_op') return 'fixa';
+  if(g.secao==='desp_op') return /MAO DE OBRA/.test(n)?'variavel':'fixa';
   if(g.secao==='fin_desp'||g.secao==='ir') return 'variavel';
   return ''; }
 /* A posição na DRE manda: antes da margem (perdas, deduções, CSV) só há custos e impostos sobre a venda; depois dela, só despesas. */
@@ -3293,7 +3300,7 @@ function pedirConta(titulo, g, c, ok){
   const comCl=SECOES[g.secao].nat==='P', cl=c?classeDe(c,g):classePadrao(g);
   abrirModal(titulo, `<div class="f"><label for="nNome">Nome da conta</label><input id="nNome" value="${esc(c?c.nome:'')}"></div>
     ${comCl?`<div class="f"><label for="nClasse">Classificação (para o ponto de equilíbrio)</label><select id="nClasse">${classeOptions(cl,g)}</select></div>
-    <p class="note" style="margin:0">${g.secao==='csv'||g.secao==='perdas' ? 'Custo variável (insumos): acompanha os serviços feitos (tintas, catalisador, massa, lixas, peças). Custo variável (outros custos): serviço de terceiros pago por trabalho feito. Custo fixo: custo de produção que não muda com o volume. CMO: mão de obra dos serviços.' : g.secao==='desp_op' ? 'Despesa fixa: valor praticamente igual todo mês (aluguel, contador, sistemas). Fixa-variável: existe todo mês, mas o valor oscila com o uso (água, luz, telefone, combustível). Variável: oscila de um mês para outro sem acompanhar as vendas (manutenção, horas extras, imobilizado). As três ficam depois da margem de contribuição.' : g.secao==='deducoes' ? 'Fica antes da margem de contribuição. Custo variável (outros custos): nasce da venda (taxas de cartão, antecipação de boletos, frete de peças, motoboy). Custo variável (insumos): material usado no serviço. Custo fixo: não muda com a venda. Impostos: incidem sobre o faturamento (Simples, ISS, PIS, COFINS).' : 'Fica depois da margem de contribuição e soma no ponto de equilíbrio.'}</p>`:''}`,
+    <p class="note" style="margin:0">${g.secao==='csv'||g.secao==='perdas' ? 'Custo variável (insumos): acompanha os serviços feitos (tintas, catalisador, massa, lixas, peças). Custo variável (outros custos): gasto que nasce do serviço vendido e não é material. Terceirizados e horas extras ficam em despesas. Custo fixo: custo de produção que não muda com o volume. CMO: mão de obra dos serviços.' : g.secao==='desp_op' ? 'Despesa fixa: valor praticamente igual todo mês (aluguel, contador, sistemas). Fixa-variável: existe todo mês, mas o valor oscila com o uso (água, luz, telefone, combustível). Variável: oscila de um mês para outro sem acompanhar as vendas (manutenção, horas extras, imobilizado). As três ficam depois da margem de contribuição.' : g.secao==='deducoes' ? 'Fica antes da margem de contribuição. Custo variável (outros custos): nasce da venda (taxas de cartão, antecipação de boletos, frete de peças, motoboy). Custo variável (insumos): material usado no serviço. Custo fixo: não muda com a venda. Impostos: incidem sobre o faturamento (Simples, ISS, PIS, COFINS).' : 'Fica depois da margem de contribuição e soma no ponto de equilíbrio.'}</p>`:''}`,
     `<span></span><div class="row"><button class="btn" data-m="fechar">Cancelar</button><button class="btn primary" data-m="ok">Salvar</button></div>`,
     { ok:()=>{ const n=mv('nNome').trim(); if(!n){ toast('Informe o nome.'); return; } ok(n, comCl?mv('nClasse'):undefined); salvarDoc('plano'); fecharModal(); toast('Plano de contas atualizado'); } }, true); }
 
@@ -3347,7 +3354,7 @@ function vPE(){
     <div class="tscroll"><table class="t"><thead><tr><th>Classificação</th><th>Tratamento</th><th class="r">No período</th></tr></thead><tbody>
     ${Object.keys(CLASSES).map(k=>`<tr><td>${esc(CLASSES[k])}</td><td>${T[k]==='V'?'Antes da margem: reduz a margem de contribuição':'Depois da margem: soma no ponto de equilíbrio'}</td><td class="r">${brl(R.cl[k].tot)}</td></tr>`).join('')}
     </tbody></table></div>
-    <p class="note" style="margin-top:8px">A classificação de cada conta fica no Plano de contas (e nas telas de categorias). Mão de obra paga por serviço ou comissão é custo variável; a da equipe assalariada (CMO) não reduz a margem e soma no ponto de equilíbrio.</p></div>`;
+    <p class="note" style="margin-top:8px">A classificação de cada conta fica no Plano de contas (e nas telas de categorias). Terceirizados e horas extras são despesa variável: ficam depois da margem e somam no ponto de equilíbrio.</p></div>`;
 }
 CHG.peAno=el=>{ F.peAno=+el.value; render(); };
 ACT.peDet=el=>{ const [m0,m1]=faixa(F.peP), R=calcPE(F.peAno,m0,m1), c=R.cl[el.dataset.k];
@@ -3809,7 +3816,7 @@ function oq2Ref(){ const chave=S.lancamentos.length+'|'+idxV+'|'+JSON.stringify(
   meses.forEach(({y,m},mi)=>{ const V=valoresPorConta(y,'comp');
     ORDEM.filter(sc=>SECOES[sc].nat==='P' && sc!=='distrib' && sc!=='prov').forEach(sc=>gruposDe(sc).forEach(g=>g.contas.forEach(c=>{ const v=(V[c.id]||[])[m]||0; if(!v) return; const k=classeDe(c,g); if(!k) return;
       if(T[k]==='F'){ if(k==='cmo'||/PESSOAL/.test(norm(g.nome))){ pes+=v; put('pes',g,c,mi,v); } else { fixo+=v; put('fixo',g,c,mi,v); } }
-      else if(!ehCV(k)||g.secao==='deducoes'){ dv+=v; put('var',g,c,mi,v); } })));
+      else if((!ehCV(k)&&!g.exCsv)||g.secao==='deducoes'){ dv+=v; put('var',g,c,mi,v); } })));
     gruposDe('receita').forEach(g=>g.contas.forEach(c=>rec+=(V[c.id]||[])[m]||0)); });
   _oq2Ref={n, rotulo:F0.rotulo, meses, det:Object.values(det), rec, fixoMes:n?fixo/n:0, pesMes:n?pes/n:0, varP:rec>0?dv/rec:0}; _oq2RefV=chave; return _oq2Ref; }
 /* Composição dos valores automáticos do orçamento do Dionatan, conta por conta */
