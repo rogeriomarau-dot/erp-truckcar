@@ -1504,10 +1504,10 @@ ACT.p27Mes=el=>{ const v=el.dataset.v, i=P27.sel.indexOf(v); if(i>=0){ if(P27.se
 ACT.p27Det=el=>{ if(!P27_M) return; const {M,EST}=P27_M, bs=el.dataset.b.split(','), yms=el.dataset.ym==='base'?P27.sel.filter(ym=>M[ym]):[el.dataset.ym];
   const itens=[]; yms.forEach(ym=>bs.forEach(b=>(M[ym].itens[b]||[]).forEach(x=>itens.push(Object.assign({},x)))));
   const est=bs.includes('cv')? yms.reduce((a,ym)=>a+(EST[ym]||0),0) : 0;
-  const ym0=el.dataset.ym, ant=ym0==='base'?null:ymAdd(ym0,-1), temAnt=ant&&M[ant]&&Object.keys(M[ant].itens).length&&ant>=dadosIni();
-  const cmp=temAnt?{ym:ym0, ant, itens:bs.flatMap(b=>M[ant].itens[b]||[]), est:bs.includes('cv')?[EST[ant]||0,EST[ym0]||0]:[0,0]}:null;
+  const cmp=[], temMes=ym=>M[ym]&&Object.keys(M[ym].itens).length&&ym>=dadosIni();
+  if(el.dataset.ym!=='base') for(let ym=el.dataset.ym; cmp.length<VAR_MAX && (!cmp.length||temMes(ym)); ym=ymAdd(ym,-1)) cmp.unshift({ym, itens:bs.flatMap(b=>M[ym].itens[b]||[]), est:bs.includes('cv')?EST[ym]||0:0});
   const per=el.dataset.ym==='base'? 'média dos meses da base ('+yms.map(ymLbl).join(', ')+'): a lista mostra a soma dos meses' : ymLbl(el.dataset.ym);
-  abrirDetalhe(el.dataset.t.replace(/^\([−=]\)\s*/,'')+' · '+(el.dataset.ym==='base'?'base':ymLbl(el.dataset.ym)), itens, 'Planejamento 2027 · '+per+' · por competência'+(est?` · inclui variação de estoque do DRE de ${brl(est)}, que não aparece na lista`:''), cmp); };
+  abrirDetalhe(el.dataset.t.replace(/^\([−=]\)\s*/,'')+' · '+(el.dataset.ym==='base'?'base':ymLbl(el.dataset.ym)), itens, 'Planejamento 2027 · '+per+' · por competência'+(est?` · inclui variação de estoque do DRE de ${brl(est)}, que não aparece na lista`:''), cmp.length>1?cmp:null); };
 ACT.p27Cresc=el=>{ P27.cresc=+el.dataset.v; p27Salvar(); render(); };
 ACT.p27Rampa=el=>{ P27.rampa=el.dataset.v; p27Salvar(); render(); };
 /* Impressão do Planejamento: A4 deitado, só o conteúdo do módulo, com as tabelas inteiras. O estilo só existe enquanto a janela de impressão está aberta. */
@@ -2075,28 +2075,37 @@ const COLS_DET=[['data','Data',x=>x.data||''],['tipo','Tipo',x=>x.l.tipo],['pes'
 function ordenarDet(itens){ const o=F.detOrd, fn=COLS_DET.find(c=>c[0]===o.k)[2];
   return itens.sort((a,b)=>{ const x=fn(a), y=fn(b); return (x<y?-1:x>y?1:0)*o.dir || (a.data||'').localeCompare(b.data||'') || nomePessoa(a.l).localeCompare(nomePessoa(b.l)); }); }
 const thDet=()=>COLS_DET.map(([k,n,,num])=>{ const o=F.detOrd, on=o.k===k; return `<th class="${num?'r ':''}th-sort${on?' on':''}" data-m="ord" data-k="${k}" aria-sort="${on?(o.dir>0?'ascending':'descending'):'none'}" title="Ordenar">${n}<span class="ord">${on?(o.dir>0?'▲':'▼'):'↕'}</span></th>`; }).join('');
-/* Resumo por conta: valor do mês, do mês anterior e variação. cmp={ym, ant, itens (do mês anterior), est:[anterior, atual]} */
-F.detVis='lanc'; F.detOrdC={k:'dif', dir:-1};
-const COLS_VAR=cmp=>[['nome','Conta',x=>norm(x.nome)],['ant',ymLbl(cmp.ant),x=>x.ant,1],['atu',ymLbl(cmp.ym),x=>x.atu,1],['dif','Variação (R$)',x=>x.dif,1],['pc','Variação (%)',x=>x.pc,1]];
-const difVar=(ant,atu)=>{ const c=v=>Math.round(v*100)/100, dif=c(atu-ant); return {ant:c(ant), atu:c(atu), dif, pc:c(ant)?dif/Math.abs(ant):dif?Infinity*Math.sign(dif):0}; };
-function contasVar(itens, cmp){ const m=new Map(), soma=(x,k)=>{ const id=x.contaId||''; if(!m.has(id)) m.set(id,{nome:nomeConta(id)||'Sem categoria', rec:x.l.tipo==='R', ant:0, atu:0}); m.get(id)[k]+=x.valor; };
-  cmp.itens.forEach(x=>soma(x,'ant')); itens.forEach(x=>soma(x,'atu'));
-  if(cmp.est[0]||cmp.est[1]) m.set('est',{nome:'Variação de estoque (DRE)', rec:false, ant:cmp.est[0], atu:cmp.est[1]});
-  const o=F.detOrdC, fn=COLS_VAR(cmp).find(c=>c[0]===o.k)[2];
-  return [...m.values()].map(x=>Object.assign(x,difVar(x.ant,x.atu))).sort((a,b)=>{ const x=fn(a), y=fn(b); return (x<y?-1:x>y?1:0)*o.dir || a.nome.localeCompare(b.nome); }); }
-function totaisVar(ls){ const s=(f,n)=>{ const l=ls.filter(f); return Object.assign({nome:n, n:l.length}, difVar(l.reduce((a,x)=>a+x.ant,0), l.reduce((a,x)=>a+x.atu,0))); }, R=s(x=>x.rec,'Receitas'), D=s(x=>!x.rec,'Custos e despesas');
-  R.rec=true; if(!(R.n&&D.n)) return [Object.assign(R.n?R:D,{nome:'Total'})]; return [R,D,Object.assign({nome:'Diferença', rec:true}, difVar(R.ant-D.ant, R.atu-D.atu))]; }
+/* Resumo por conta: uma coluna por mês e a variação do primeiro para o último.
+   cmp=[{ym, itens, est}], do mais antigo ao mês clicado, só com meses que têm lançamentos (até VAR_MAX) */
+const VAR_MAX=4;
+F.detVis='lanc'; F.detMeses=2; F.detOrdC={k:'dif', dir:-1};
+const mesesVar=cmp=>cmp.slice(-F.detMeses);
+/* Chave da coluna do mês: m0 é o mês clicado, m1 o anterior... assim a ordenação continua valendo ao trocar o filtro */
+const COLS_VAR=ms=>[['nome','Conta',x=>norm(x.nome)], ...ms.map((m,i)=>['m'+(ms.length-1-i), ymLbl(m.ym), x=>x.v[i], 1]), ['dif','Variação (R$)',x=>x.dif,1],['pc','Variação (%)',x=>x.pc,1]];
+const ordVar=ms=>COLS_VAR(ms).some(c=>c[0]===F.detOrdC.k)?F.detOrdC:{k:'dif', dir:-1};
+const difVar=vs=>{ const v=vs.map(x=>Math.round(x*100)/100), a=v[0], dif=Math.round((v[v.length-1]-a)*100)/100; return {v, dif, pc:a?dif/Math.abs(a):dif?Infinity*Math.sign(dif):0}; };
+function contasVar(ms){ const m=new Map(), z=()=>ms.map(()=>0);
+  ms.forEach((mes,i)=>mes.itens.forEach(x=>{ const id=x.contaId||''; if(!m.has(id)) m.set(id,{nome:nomeConta(id)||'Sem categoria', rec:x.l.tipo==='R', v:z()}); m.get(id).v[i]+=x.valor; }));
+  if(ms.some(x=>x.est)) m.set('est',{nome:'Variação de estoque (DRE)', rec:false, v:ms.map(x=>x.est)});
+  const o=ordVar(ms), fn=COLS_VAR(ms).find(c=>c[0]===o.k)[2];
+  return [...m.values()].map(x=>Object.assign(x,difVar(x.v))).sort((a,b)=>{ const x=fn(a), y=fn(b); return (x<y?-1:x>y?1:0)*o.dir || a.nome.localeCompare(b.nome); }); }
+function totaisVar(ls, ms){ const s=(f,n)=>{ const l=ls.filter(f); return Object.assign({nome:n, n:l.length}, difVar(ms.map((_,i)=>l.reduce((a,x)=>a+x.v[i],0)))); }, R=s(x=>x.rec,'Receitas'), D=s(x=>!x.rec,'Custos e despesas');
+  R.rec=true; if(!(R.n&&D.n)) return [Object.assign(R.n?R:D,{nome:'Total'})]; return [R,D,Object.assign({nome:'Diferença', rec:true}, difVar(R.v.map((x,i)=>x-D.v[i])))]; }
 const pcVar=x=>!x.dif?'—':!isFinite(x.pc)?'novo':(x.pc>0?'+':'−')+pct(Math.abs(x.pc));
 const vlVar=x=>!x.dif?'—':(x.dif>0?'▲ +':'▼ −')+brl(Math.abs(x.dif));
-function resumoVarHTML(itens, cmp){ const ls=contasVar(itens,cmp), o=F.detOrdC, cor=x=>!x.dif?'':(x.dif>0)===!!x.rec?' pos-t':' neg-t';
-  const cels=x=>`<td class="r">${brl(x.ant)}</td><td class="r">${brl(x.atu)}</td><td class="r${cor(x)}" style="white-space:nowrap">${vlVar(x)}</td><td class="r${cor(x)}">${pcVar(x)}</td>`;
-  return `<div class="tscroll"><table class="t"><thead><tr>${COLS_VAR(cmp).map(([k,n,,num])=>{ const on=o.k===k; return `<th class="${num?'r ':''}th-sort${on?' on':''}" data-m="ordC" data-k="${k}" aria-sort="${on?(o.dir>0?'ascending':'descending'):'none'}" title="Ordenar">${n}<span class="ord">${on?(o.dir>0?'▲':'▼'):'↕'}</span></th>`; }).join('')}</tr></thead>
-    <tbody>${ls.map(x=>`<tr><td>${esc(x.nome)}</td>${cels(x)}</tr>`).join('')}</tbody><tfoot>${totaisVar(ls).map(x=>`<tr><td>${x.nome}</td>${cels(x)}</tr>`).join('')}</tfoot></table></div>
-    <p class="note">${cmp.ym===hoje().slice(0,7)?`${ymLbl(cmp.ym)} ainda está em andamento: a comparação muda conforme os lançamentos entram. `:''}Clique no cabeçalho de uma coluna para ordenar (de novo para inverter).</p>`; }
-function relVar(titulo, itens, cmp){ const ls=contasVar(itens,cmp), v=x=>[x.nome, x.ant, x.atu, x.dif, pcVar(x)];
-  return {titulo:titulo+' · variação por conta', arquivo:titulo+' variacao por conta', filtros:[`Planejamento 2027 · ${ymLbl(cmp.ym)} comparado com ${ymLbl(cmp.ant)} · por competência`],
-    cols:[{t:'Conta',tipo:'txt'},{t:ymLbl(cmp.ant)+' (R$)',tipo:'moeda',w:28},{t:ymLbl(cmp.ym)+' (R$)',tipo:'moeda',w:28},{t:'Variação (R$)',tipo:'moeda',w:28},{t:'Variação (%)',tipo:'txt',w:24}],
-    linhas:ls.map(x=>({v:v(x), al:{4:'right'}})).concat(totaisVar(ls).map((x,i,a)=>({v:v(x), al:{4:'right'}, estilo:i===a.length-1?'total':'grupo'})))}; }
+function resumoVarHTML(cmp){ const ms=mesesVar(cmp), ls=contasVar(ms), o=ordVar(ms), ult=ms[ms.length-1].ym, cor=x=>!x.dif?'':(x.dif>0)===!!x.rec?' pos-t':' neg-t';
+  const cels=x=>`${x.v.map(v=>`<td class="r" style="white-space:nowrap">${brl(v)}</td>`).join('')}<td class="r${cor(x)}" style="white-space:nowrap">${vlVar(x)}</td><td class="r${cor(x)}">${pcVar(x)}</td>`;
+  const chip=(n,txt)=>`<button type="button" data-m="detMeses" data-v="${n}" aria-pressed="${F.detMeses===n}">${txt}</button>`;
+  const notas=[]; if(F.detMeses>2){ if(ms.length<F.detMeses) notas.push(`Só há lançamentos a partir de ${ymLbl(ms[0].ym)}, por isso aparecem ${ms.length} meses.`); if(ms.length>2) notas.push(`A variação compara ${ymLbl(ult)} com ${ymLbl(ms[0].ym)}.`); }
+  if(ult===hoje().slice(0,7)) notas.push(`${ymLbl(ult)} ainda está em andamento: a comparação muda conforme os lançamentos entram.`);
+  return `<div class="chips" role="group" aria-label="Meses comparados" style="margin-bottom:10px">${chip(2,'Mês anterior')}${chip(VAR_MAX,`Últimos ${VAR_MAX} meses`)}</div>
+    <div class="tscroll"><table class="t"><thead><tr>${COLS_VAR(ms).map(([k,n,,num])=>{ const on=o.k===k; return `<th class="${num?'r ':''}th-sort${on?' on':''}" data-m="ordC" data-k="${k}" aria-sort="${on?(o.dir>0?'ascending':'descending'):'none'}" title="Ordenar">${n}<span class="ord">${on?(o.dir>0?'▲':'▼'):'↕'}</span></th>`; }).join('')}</tr></thead>
+    <tbody>${ls.map(x=>`<tr><td>${esc(x.nome)}</td>${cels(x)}</tr>`).join('')}</tbody><tfoot>${totaisVar(ls,ms).map(x=>`<tr><td>${x.nome}</td>${cels(x)}</tr>`).join('')}</tfoot></table></div>
+    <p class="note">${notas.concat('Clique no cabeçalho de uma coluna para ordenar (de novo para inverter).').join(' ')}</p>`; }
+function relVar(titulo, cmp){ const ms=mesesVar(cmp), ls=contasVar(ms), pri=ymLbl(ms[0].ym), ult=ymLbl(ms[ms.length-1].ym), v=x=>[x.nome, ...x.v, x.dif, pcVar(x)], al={[ms.length+2]:'right'};
+  return {titulo:titulo+' · variação por conta', arquivo:titulo+' variacao por conta'+(ms.length>2?` ${ms.length} meses`:''), filtros:[`Planejamento 2027 · ${ult} comparado com ${pri} · por competência`],
+    cols:[{t:'Conta',tipo:'txt'},...ms.map(m=>({t:ymLbl(m.ym)+' (R$)',tipo:'moeda',w:28})),{t:'Variação (R$)',tipo:'moeda',w:28},{t:'Variação (%)',tipo:'txt',w:24}],
+    linhas:ls.map(x=>({v:v(x), al})).concat(totaisVar(ls,ms).map((x,i,a)=>({v:v(x), al, estilo:i===a.length-1?'total':'grupo'})))}; }
 function abrirDetalhe(titulo, itens, sub, cmp){
   ordenarDet(itens);
   const tR=itens.filter(x=>x.l.tipo==='R').reduce((a,x)=>a+x.valor,0), tP=itens.filter(x=>x.l.tipo==='P').reduce((a,x)=>a+x.valor,0);
@@ -2110,8 +2119,8 @@ function abrirDetalhe(titulo, itens, sub, cmp){
     <p class="note">Clique no cabeçalho de uma coluna para ordenar (de novo para inverter). Toque em um lançamento para abrir, editar ou baixar.</p>`
     : vazio('Nenhum lançamento','Este valor não vem de contas a pagar ou a receber (por exemplo, estoques digitados no DRE).');
   const vis=()=>cmp?F.detVis:'lanc', chip=(v,n)=>`<button type="button" data-m="detVis" data-v="${v}" aria-pressed="${vis()===v}">${n}</button>`;
-  const corpo= cmp? `<div class="chips" role="group" aria-label="Ver" style="margin-bottom:10px">${chip('lanc','Lançamentos')}${chip('conta','Resumo por conta · variação do mês')}</div><div id="detLanc"${vis()==='lanc'?'':' hidden'}>${corpoL}</div><div id="detVar"${vis()==='conta'?'':' hidden'}>${resumoVarHTML(itens,cmp)}</div>` : corpoL;
-  const exp=fmt=>async b=>{ const R=vis()==='conta'?relVar(titulo, itens, cmp):relDetalhe(titulo, itens, sub, porConta); const txt=b.innerHTML; b.disabled=true; b.textContent='Gerando…';
+  const corpo= cmp? `<div class="chips" role="group" aria-label="Ver" style="margin-bottom:10px">${chip('lanc','Lançamentos')}${chip('conta','Resumo por conta · variação')}</div><div id="detLanc"${vis()==='lanc'?'':' hidden'}>${corpoL}</div><div id="detVar"${vis()==='conta'?'':' hidden'}>${resumoVarHTML(cmp)}</div>` : corpoL;
+  const exp=fmt=>async b=>{ const R=vis()==='conta'?relVar(titulo, cmp):relDetalhe(titulo, itens, sub, porConta); const txt=b.innerHTML; b.disabled=true; b.textContent='Gerando…';
     try{ await carregarLibs(fmt); const blob= fmt==='pdf'? gerarPDF(R) : await gerarXLSX(R); const nome=R.arquivo.normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^\w-]+/g,'_').replace(/_+/g,'_')+'.'+fmt;
       if(await baixar(blob,nome)) toast(fmt==='pdf'?'PDF gerado':'Planilha Excel gerada'); }
     catch(e){ console.error(e); toast(e&&e.message==='lib'?'Sem internet para gerar o arquivo agora. Conecte e tente de novo.':'Não consegui gerar o arquivo.'); }
@@ -2119,7 +2128,8 @@ function abrirDetalhe(titulo, itens, sub, cmp){
   const bts=itens.length||cmp?`<div class="row"><button class="btn" type="button" data-m="detPdf">${ICO_PDF}PDF</button><button class="btn" type="button" data-m="detXlsx">${ICO_XLS}Excel</button></div>`:'<span></span>';
   abrirModal(titulo, corpo, `${bts}<button class="btn" data-m="fechar">Fechar</button>`, { abrir:b=>{ const l=S.lancamentos.find(x=>x.id===b.dataset.id); if(l) formLanc(l.tipo,l); },
     detVis:b=>{ F.detVis=b.dataset.v; const sh=$('#sheet'); sh.querySelectorAll('[data-m=detVis]').forEach(x=>x.setAttribute('aria-pressed',x===b)); sh.querySelector('#detLanc').hidden=F.detVis!=='lanc'; sh.querySelector('#detVar').hidden=F.detVis!=='conta'; },
-    ordC:b=>{ const o=F.detOrdC, k=b.dataset.k; if(o.k===k) o.dir=-o.dir; else { o.k=k; o.dir=k==='nome'?1:-1; } $('#sheet').querySelector('#detVar').innerHTML=resumoVarHTML(itens,cmp); },
+    ordC:b=>{ const o=ordVar(mesesVar(cmp)), k=b.dataset.k; F.detOrdC={k, dir:o.k===k?-o.dir:k==='nome'?1:-1}; $('#sheet').querySelector('#detVar').innerHTML=resumoVarHTML(cmp); },
+    detMeses:b=>{ F.detMeses=+b.dataset.v; $('#sheet').querySelector('#detVar').innerHTML=resumoVarHTML(cmp); },
     ord:b=>{ const o=F.detOrd, k=b.dataset.k; if(o.k===k) o.dir=-o.dir; else { o.k=k; o.dir=k==='valor'?-1:1; } ordenarDet(itens);
       const box=$('#sheet').querySelector('#detBox'); box.querySelector('thead tr').innerHTML=thDet(); box.querySelector('tbody').innerHTML=linhas(); box.scrollTop=0; },
     detPdf:exp('pdf'), detXlsx:exp('xlsx') });
