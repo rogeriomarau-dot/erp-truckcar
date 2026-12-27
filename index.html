@@ -1294,7 +1294,7 @@ function horaTabela(ms){ const td=(f,o={})=>ms.map((x,i)=>{ const v=f(x,i); retu
   const va=k=>pr((x,i)=>{ const a=ms[i-1], d=a&&a.st==='ok'&&x.st==='ok'?horaVar(a[k],x[k]):null; return `<b>${brl(x[k])}</b>${d===null?'':`<div class="cell-sub">${d>=0?'+':'−'}${pct(Math.abs(d))} no mês</div>`}`; });
   const HL='background:var(--surface-2)', prod=Math.min(100,Math.max(1,parseNum(cuCfg().prod)))/100;
   return `<div class="tscroll"><table class="t hr-t"><thead><tr><th>Indicador</th>${ms.map(x=>`<th class="r">${ymLbl(x.ym)}${x.st==='ok'?'':`<span class="hr-tag">${esc(x.motivo)}</span>`}</th>`).join('')}</tr></thead><tbody>
-    ${lin('Funcionários da oficina','do quadro Equipe, sem quem é de outra área',x=>x.H.n?`${x.H.n}${x.H.todos.length>x.H.n?`<div class="cell-sub">${x.H.todos.length} na folha</div>`:''}`:'–')}
+    ${lin('Funcionários da oficina','do quadro Equipe, sem quem é de outra área',x=>x.H.n||'–')}
     ${lin('Horas trabalhadas',`dias de cada funcionário × ${HR_TXT}`,pr(x=>`${fnum(x.h,1)} h<div class="cell-sub">${horaFrase(x.H)}</div>`))}
     ${lin('Faturamento','',x=>brl(x.rec),{dr:'rec'})}
     ${lin('Custos fixos e despesas','tudo o que fica depois da margem, como no ponto de equilíbrio',x=>brl(x.cf),{dr:'cf'})}
