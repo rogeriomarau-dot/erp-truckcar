@@ -2390,26 +2390,23 @@ function relItens(){
   return out;
 }
 /* ---------- Período por mês dos relatórios (datas em f.de / f.ate) ----------
-   Ano + Mês/Trimestre/Semestre/Ano/De-até na grade de meses; "Por dia" mantém a escolha de datas exatas. */
-const PM_T=[['mes','Mês'],['tri','Trimestre'],['sem','Semestre'],['ano','Ano'],['per','De / até'],['dia','Por dia']], PM_N={mes:1,tri:3,sem:6,ano:12};
-const pmTipo=f=>f.pt||'per';
-function pmAplicar(f,ym){ /* ym: qualquer mês dentro do período pedido */ const n=PM_N[pmTipo(f)]; if(!n) return; const i=Math.floor((+ym.slice(5,7)-1)/n)*n, a=ym.slice(0,4)+'-'+pad(i+1); f.de=a+'-01'; f.ate=fimMes(ymAdd(a,n-1)+'-01'); }
+   Mês (com o ano ao lado) ou De / até, na grade de meses; "Por dia" mantém a escolha de datas exatas. */
+const PM_T=[['mes','Mês'],['per','De / até'],['dia','Por dia']], pmTipo=f=>f.pt||'per';
+const pmMes=(f,ym)=>{ f.de=ym+'-01'; f.ate=fimMes(f.de); };
 function pmUI(key,rot){
-  const f=F[key], t=pmTipo(f), n=PM_N[t], ini=(f.de||f.ate||hoje()).slice(0,7), ano=+ini.slice(0,4), i=Math.floor((+ini.slice(5,7)-1)/(n||1)), op=(v,x,on)=>`<option value="${v}"${on?' selected':''}>${x}</option>`;
+  const f=F[key], t=pmTipo(f), ini=(f.de||f.ate||hoje()).slice(0,7), ano=+ini.slice(0,4), mes=+ini.slice(5,7), op=(v,x,on)=>`<option value="${v}"${on?' selected':''}>${x}</option>`;
   const campo=(id,k,lbl)=>`<div class="f" style="flex:0 1 ${t==='dia'?160:200}px"><label for="${id}">${lbl}</label><input id="${id}" type="${t==='dia'?'date':'month'}" value="${t==='dia'?f[k]:(f[k]||hoje()).slice(0,7)}" data-chg="pmData" data-key="${key}" data-k="${k}"></div>`;
-  const lista=t==='mes'?MESES:t==='tri'?['1º trimestre (jan–mar)','2º trimestre (abr–jun)','3º trimestre (jul–set)','4º trimestre (out–dez)']:t==='sem'?['1º semestre (jan–jun)','2º semestre (jul–dez)']:null;
-  return `${n?`<div class="f"><label for="${key}PmAno">Ano</label><select id="${key}PmAno" data-cal="ano" data-larg="118px" data-chg="pmAno" data-key="${key}">${[...new Set([ano,...anosDisponiveis()])].sort((a,b)=>a-b).map(a=>op(a,a,a===ano)).join('')}</select></div>`:''}
-    <div class="f"><label>${rot||'Período'}</label><div class="row"><div class="chips" role="group" aria-label="Período">${PM_T.map(([v,x])=>`<button type="button" data-act="pmTipo" data-key="${key}" data-v="${v}" aria-pressed="${v===t}">${x}</button>`).join('')}</div>
-      ${lista?`<select id="${key}PmIdx" data-cal="${t}" data-larg="170px" aria-label="Escolha o período" data-chg="pmIdx" data-key="${key}">${lista.map((x,j)=>op(j,x,j===i)).join('')}</select>`:''}</div></div>
-    ${n?'':campo(key+'De','de','De')+campo(key+'Ate','ate','Até')}`;
+  return `<div class="f"><label>${rot||'Período'}</label><div class="chips" role="group" aria-label="Período">${PM_T.map(([v,x])=>`<button type="button" data-act="pmTipo" data-key="${key}" data-v="${v}" aria-pressed="${v===t}">${x}</button>`).join('')}</div></div>
+    ${t==='mes'?`<div class="f"><label for="${key}PmAno">Ano</label><select id="${key}PmAno" data-cal="ano" data-larg="118px" data-chg="pmAno" data-key="${key}">${[...new Set([ano,...anosDisponiveis()])].sort((a,b)=>a-b).map(a=>op(a,a,a===ano)).join('')}</select></div>
+    <div class="f"><label for="${key}PmMes">Mês</label><select id="${key}PmMes" data-cal="mes" data-larg="160px" data-chg="pmMes" data-key="${key}">${MESES.map((m,i)=>op(i,m,i+1===mes)).join('')}</select></div>`:`<div class="row">${campo(key+'De','de','De')+campo(key+'Ate','ate','Até')}</div>`}`;
 }
 ACT.pmTipo=el=>{ const f=F[el.dataset.key], ult=(f.ate||f.de||hoje()).slice(0,7), h=hoje().slice(0,7); f.pt=el.dataset.v;
-  /* parte do mês final do período atual; se ele ainda não chegou, do mês corrente */
-  if(PM_N[f.pt]) pmAplicar(f, ult>h && (f.de||'').slice(0,7)<=h ? h : ult);
+  /* Mês: parte do mês final do período atual; se ele ainda não chegou, do mês corrente */
+  if(f.pt==='mes') pmMes(f, ult>h && (f.de||'').slice(0,7)<=h ? h : ult);
   else if(f.pt==='per'){ f.de=(f.de||f.ate||hoje()).slice(0,7)+'-01'; f.ate=fimMes((f.ate||hoje()).slice(0,7)+'-01'); }
   render(); };
-CHG.pmAno=el=>{ const f=F[el.dataset.key]; pmAplicar(f, el.value+'-'+f.de.slice(5,7)); render(); };
-CHG.pmIdx=el=>{ const f=F[el.dataset.key]; pmAplicar(f, f.de.slice(0,4)+'-'+pad(+el.value*PM_N[pmTipo(f)]+1)); render(); };
+CHG.pmAno=el=>{ const f=F[el.dataset.key]; pmMes(f, el.value+'-'+f.de.slice(5,7)); render(); };
+CHG.pmMes=el=>{ const f=F[el.dataset.key]; pmMes(f, f.de.slice(0,4)+'-'+pad(+el.value+1)); render(); };
 CHG.pmData=el=>{ const f=F[el.dataset.key], k=el.dataset.k; if(pmTipo(f)==='dia') f[k]=el.value; else { if(!el.value) return; f[k]=k==='de'?el.value+'-01':fimMes(el.value+'-01'); }
   if(f.de && f.ate && f.de>f.ate){ if(k==='de') f.ate=fimMes(f.de); else f.de=f.ate.slice(0,8)+'01'; } render(); };
 
@@ -3162,10 +3159,8 @@ REL_EXP.rel_formas=()=>{ const ano=F.formasAno; const M={};
 const RD_BASES={competencia:{t:'Competência', s:'por competência', l:l=>l.competencia}, vencimento:{t:'Vencimento', s:'por vencimento', l:l=>l.vencimento},
   pagamento:{t:'Pagamento', s:'por data de pagamento, pelo valor pago', l:l=>l.status==='pago'&&l.pagamento?l.pagamento.data:''}};
 const RD_SIT={todos:'Todas', pago:'Pagas', aberto:'Em aberto'};
-const rdPreset=k=>{ const m=hoje().slice(0,7), ini=n=>ymAdd(m,n)+'-01', fim=n=>fimMes(ymAdd(m,n)+'-01');
-  return k==='m3'?[ini(-3),fim(-1)]:k==='m6'?[ini(-6),fim(-1)]:k==='m12'?[ini(-12),fim(-1)]:[m.slice(0,4)+'-01-01',m.slice(0,4)+'-12-31']; };
-const RD_PER=[['m3','3 meses fechados'],['m6','6 meses fechados'],['m12','12 meses fechados'],['ano','Este ano']];
-F.rd={de:rdPreset('m3')[0], ate:rdPreset('m3')[1], base:'competencia', status:'todos', cls:QUADS.map(q=>q.k), exp:{}, tudo:true, det:false}; let RD_CACHE=null;
+/* Abre nos 3 últimos meses fechados */
+F.rd={de:ymAdd(hoje().slice(0,7),-3)+'-01', ate:fimMes(ymAdd(hoje().slice(0,7),-1)+'-01'), base:'competencia', status:'todos', cls:QUADS.map(q=>q.k), exp:{}, tudo:true, det:false}; let RD_CACHE=null;
 function rdDados(){
   const f=F.rd, B=RD_BASES[f.base], pag=f.base==='pagamento', comRec=pag||f.status==='todos', bruto=[], rec=[], fora={};
   ativos().forEach(l=>{ const d=B.l(l); if(!d || (f.de&&d<f.de) || (f.ate&&d>f.ate)) return;
@@ -3194,7 +3189,7 @@ const rdPerTxt=()=>{ const f=F.rd; return f.de&&f.ate?dataBR(f.de)+' a '+dataBR(
 const rdSinal=v=>v===null?'':(v>0?'+':'')+pct(v);
 const rdCor=v=>v===null||Math.abs(v)<.0005?'':` style="color:var(--${v>0?'neg':'pos'})"`;
 function vRelDespesas(){
-  const D=RD_CACHE=rdDados(), f=D.f, pag=f.base==='pagamento', pr=RD_PER.find(([k])=>{ const p=rdPreset(k); return p[0]===f.de&&p[1]===f.ate; });
+  const D=RD_CACHE=rdDados(), f=D.f, pag=f.base==='pagamento';
   const chip=(act,v,t,on)=>`<button type="button" data-act="${act}" data-v="${v}" aria-pressed="${!!on}">${t}</button>`;
   const cel=(g,c,j,v)=>v?`<td class="v dr" data-act="rdDrill" data-g="${g}" data-c="${c}" data-m="${j}" title="Ver lançamentos">${fmoney(v)}</td>`:'<td class="v">–</td>';
   const fim=(g,c,v,tot,rec)=>`${cel(g,c,'T',tot)}<td class="p">${D.tot&&tot?pct(tot/D.tot):''}</td>${D.comRec&&D.rt?`<td class="p">${pct(tot/D.rt)}</td>`:''}<td class="v">${tot?fmoney(tot/D.nMed):'–'}</td>${D.jv>0?`<td class="p"${rdCor(D.vr(v))}>${rdSinal(D.vr(v))}</td>`:''}`;
@@ -3206,8 +3201,7 @@ function vRelDespesas(){
   const fr=Object.keys(D.fora).sort((a,b)=>D.fora[b]-D.fora[a]), cg=q=>q.k==='fixavar'?'#c98a1b':q.cor;
   return `<div class="card" style="padding:12px 16px"><div class="row" style="align-items:flex-end">
       <div class="f"><label>Data considerada</label><div class="chips" role="group" aria-label="Data considerada">${Object.keys(RD_BASES).map(k=>chip('rdBase',k,RD_BASES[k].t,f.base===k)).join('')}</div></div>
-      ${pmUI('rd')}
-      <div class="f"><label>Atalhos</label><div class="chips" role="group" aria-label="Atalhos de período">${RD_PER.map(([k,t])=>chip('rdPer',k,t,pr&&pr[0]===k)).join('')}</div></div></div>
+      ${pmUI('rd')}</div>
     <div class="row" style="align-items:flex-end;margin-top:10px">
       <div class="f"><label>Grupos</label><div class="chips" role="group" aria-label="Grupos de despesas">${QUADS.map(q=>chip('rdCls',q.k,q.t.replace('Despesas ','').replace(/^./,c=>c.toUpperCase()),f.cls.includes(q.k))).join('')}</div></div>
       ${pag?'':`<div class="f" style="flex:0 1 150px"><label for="rdSt">Situação</label><select id="rdSt" data-chg="rd" data-k="status">${Object.keys(RD_SIT).map(k=>`<option value="${k}"${f.status===k?' selected':''}>${RD_SIT[k]}</option>`).join('')}</select></div>`}
@@ -3223,7 +3217,6 @@ function vRelDespesas(){
 }
 CHG.rd=el=>{ F.rd[el.dataset.k]=el.value; render(); }; CHG.rdDet=el=>{ F.rd.det=el.checked; };
 ACT.rdBase=el=>{ F.rd.base=el.dataset.v; render(); };
-ACT.rdPer=el=>{ [F.rd.de,F.rd.ate]=rdPreset(el.dataset.v); F.rd.pt=el.dataset.v==='ano'?'ano':'per'; render(); };
 ACT.rdCls=el=>{ const v=el.dataset.v, c=F.rd.cls; const n=c.includes(v)?c.filter(x=>x!==v):c.concat(v); if(!n.length){ toast('Deixe pelo menos um grupo marcado.'); return; } F.rd.cls=n; render(); };
 ACT.rdTg=el=>{ const f=F.rd, k=el.dataset.g; f.exp[k]=!(f.exp[k]===undefined?f.tudo:f.exp[k]); render(); };
 ACT.rdTudo=()=>{ F.rd.tudo=!F.rd.tudo; F.rd.exp={}; render(); };
