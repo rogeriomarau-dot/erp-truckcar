@@ -1217,21 +1217,21 @@ function diasUteis(ym){ if(HR_UTEIS[ym]) return HR_UTEIS[ym]; const y=+ym.slice(
   const a=y%19,b=Math.floor(y/100),c=y%100,d=Math.floor(b/4),e=b%4,f=Math.floor((b+8)/25),g=Math.floor((b-f+1)/3),h=(19*a+b-d-g+15)%30,i=Math.floor(c/4),k=c%4,l=(32+2*e+2*i-h-k)%7,n=Math.floor((a+11*h+22*l)/451),q=h+l-7*n+114;
   const sx=new Date(y,Math.floor(q/31)-1,q%31+1-2); fer.add(pad(sx.getMonth()+1)+'-'+pad(sx.getDate()));
   let t=0; for(let x=1, u=new Date(y,m,0).getDate(); x<=u; x++){ const s=new Date(y,m-1,x).getDay(); if(s&&s<6&&!fer.has(pad(m)+'-'+pad(x))) t++; } return HR_UTEIS[ym]=t; }
-const HR_CAMPOS={hDias:'Dias úteis do mês', hEx:'Horas extras feitas', hTot:'Total de horas do mês'}, HR_POUCO=1500, HR_FORA={qnjcn57epqs0:1}; /* marketing: fora da mão de obra da oficina */
+const HR_CAMPOS={hDias:'Dias úteis do mês', hEx:'Horas extras feitas', hTot:'Total de horas do mês'}, HR_FORA={qnjcn57epqs0:1}; /* marketing: fora da mão de obra da oficina */
 F.hrIn=false; F.hrSim=10;
 const diasEscritos=its=>{ let d=null; its.forEach(x=>{ const m=/(\d+(?:[.,]\d+)?)\s*DIAS?\s+TRABALHAD/i.exec((x.l.descricao||'')+' '+(x.l.obs||'')); if(m) d=(d||0)+parseNum(m[1].replace('.',',')); }); return d; };
 const horaFora=k=>{ const f=(S.cfg.equipe||{}).fora||{}; return !!(f[k]!==undefined?f[k]:HR_FORA[k]); };
 function horaHoras(ym){ const a=S.ajustes[ym]||{}, eq=a.hEq||{}, n=v=>Math.max(0,parseNum(v)), tot=n(a.hTot), dm=n(a.hDias)||diasUteis(ym), D=equipeDados(ym);
   const IX=IDX(), T=tratPE(), noPE=x=>{ const i=IX[x.contaId]; return i&&T[classeDe(i.c,i.g)]==='F'; };
   const tipo=x=>{ const c=norm(IX[x.contaId].c.nome); return /HORAS? EXTRA/.test(c)?'ext':/RESCIS/.test(c+' '+norm((x.l.descricao||'')+' '+(x.l.obs||'')))?'resc':/13|DECIMO|FERIAS/.test(c)?'pont':'bas'; };
-  const mo={bas:0, enc:0, ext:0, resc:0, pont:0}; let exNota=0;
+  const mo={bas:0, enc:0, ext:0, resc:0, pont:0};
   const todos=D.fs.filter(f=>f.v[2]>0), fs=todos.filter(f=>!horaFora(f.k)).map(f=>{ const esc_=diasEscritos(f.its[2]), dig=eq[f.k]!==undefined, pad_=esc_!==null?Math.min(esc_,dm):dm; let bas=0;
-    f.its[2].filter(noPE).forEach(x=>{ const k=tipo(x); mo[k]+=x.valor; if(k==='bas') bas+=x.valor; if(k==='ext') for(const m of ((x.l.descricao||'')+' '+(x.l.obs||'')).matchAll(/(\d+(?:,\d+)?)\s*h\s*\+/gi)) exNota+=parseNum(m[1]); });
-    return {k:f.k, nome:f.nome, v:f.v[2], bas, esc:esc_, dig, pad:pad_, dias:dig?n(eq[f.k]):pad_, conf:!dig&&esc_===null&&f.v[2]<HR_POUCO}; });
+    f.its[2].filter(noPE).forEach(x=>{ const k=tipo(x); mo[k]+=x.valor; if(k==="bas") bas+=x.valor; });
+    return {k:f.k, nome:f.nome, v:f.v[2], bas, esc:esc_, dig, pad:pad_, dias:dig?n(eq[f.k]):pad_}; });
   D.encIts[2].filter(noPE).forEach(x=>{ if(!horaFora(x.l.pessoaId||'')) mo.enc+=x.valor; });
   const hNorm=fs.filter(f=>f.bas>0).reduce((s,f)=>s+f.dias,0)*HR_DIA, moB=mo.bas+mo.enc, moR=moB+mo.ext+mo.resc+mo.pont;
   const prem=!fs.length&&!tot, dias=fs.length?fs.reduce((s,f)=>s+f.dias,0):n(cuCfg().pes)*dm, ex=tot?0:n(a.hEx), h=tot||dias*HR_DIA+ex;
-  return {fs, todos, n:fs.length, mo, moB, moR, hNorm, exNota, dm, dias, ex, tot, h, prem, pes:dm?(tot?tot/HR_DIA:dias)/dm:0}; }
+  return {fs, todos, n:fs.length, mo, moB, moR, hNorm, dm, dias, ex, tot, h, prem, pes:dm?(tot?tot/HR_DIA:dias)/dm:0}; }
 function horaMes(ym){ const ano=+ym.slice(0,4), m=+ym.slice(5,7)-1, R=calcPE(ano,m,m), H=horaHoras(ym), V=valoresPorConta(ano), T=tratPE(), cur=hoje().slice(0,7), INI=dadosIni(), ant=ymAdd(ym,-1);
   const grupos={}; let extras=0;
   const val=(id,x)=>{ const y=+x.slice(0,4); return ((y===ano?V:valoresPorConta(y))[id]||[])[+x.slice(5,7)-1]||0; };
@@ -1307,19 +1307,19 @@ function horaSim(d){ const p=F.hrSim/100, a=d.cf*p, b=Math.max(0,d.mc)*p, bl=(t,
     ${bl(`Faturar ${F.hrSim}% mais nas mesmas horas`,b,`+${brl(b)}. A mesma equipe entrega mais serviço ou cobra melhor, sem aumentar despesas.`)}
     ${bl('As duas coisas juntas',a+b,`+${brl(a+b)}.`)}</div>
     <p class="note">Cada R$ 1,00 a menos no custo da hora melhora o EBITDA em ${brl(d.h)} ${d.per}. Trabalhar menos horas sem cortar despesas não ajuda: o mesmo gasto dividido por menos horas deixa a hora mais cara.</p>`; }
-function horaAvisos(ms){ const pr=ms.filter(x=>x.H.prem), ab=ms.filter(x=>x.st!=='ok'), ex=ms.filter(x=>x.st==='ok'&&!x.H.tot&&!x.H.ex&&x.extras>0), cf=ms.filter(x=>x.st==='ok'&&!x.H.tot&&x.H.fs.some(f=>f.conf)), out=[];
-  if(cf.length) out.push(`<b>Confira os dias de quem recebeu pouco</b> (menos de ${brl(HR_POUCO)} no mês): ${cf.map(x=>`${ymLbl(x.ym)}: ${x.H.fs.filter(f=>f.conf).map(f=>esc(f.nome)).join(', ')}`).join('; ')}. Sem os dias informados, contam como mês inteiro, e o custo da hora aparece menor do que foi.`);
-  if(pr.length) out.push(`<b>Sem funcionários na folha</b> em ${pr.map(x=>ymLbl(x.ym)).join(', ')}: a conta usa as ${fnum(parseNum(cuCfg().pes),1)} pessoas do Custeio.`);
-  if(ex.length) out.push(`Houve <b>horas extras</b> pagas em ${ex.map(x=>`${ymLbl(x.ym)} (${brl(x.extras)})`).join(', ')}. O valor está no custo, mas essas horas só entram na conta se você informar quantas foram. Sem elas, os custos 2 e 3 aparecem maiores do que foram.${ex.some(x=>x.H.exNota)?` Anotadas nos lançamentos há pelo menos: ${ex.filter(x=>x.H.exNota).map(x=>`${ymLbl(x.ym)} ${fnum(x.H.exNota,1)} h`).join(', ')}.`:''}`);
-  if(ab.length) out.push(ab.map(x=>`<b>${ymLbl(x.ym)}</b>: ${esc(x.motivo)}${x.st==='aberto'?', com despesas ainda por lançar':''}`).join('; ')+'. Fica fora da leitura e da comparação.');
-  return out.length?`<div class="warnbox" style="margin:10px 0">${out.join('<br>')}</div>`:''; }
-function horaCampos(ms){ if(!F.hrIn) return `<div style="margin-top:12px"><button type="button" class="btn" data-act="hrIn">Informar dias e horas da equipe</button></div>`;
+function horaAvisos(ms){ const pr=ms.filter(x=>x.H.prem), ab=ms.filter(x=>x.st!=='ok'), ex=ms.filter(x=>x.st==='ok'&&!x.H.tot&&!x.H.ex&&x.extras>0), out=[];
+  out.push(`<b>Como as horas são contadas:</b> número de funcionários da oficina no mês, com a jornada completa (${HR_TXT} por dia útil). Só conta por menos dias quem tem os dias escritos no lançamento.`);
+  if(ex.length) out.push(`O valor pago em horas extras está nos custos 2 e 3, mas a quantidade de horas não foi informada em ${ex.map(x=>ymLbl(x.ym)).join(', ')}.`);
+  if(pr.length) out.push(`Sem funcionários na folha em ${pr.map(x=>ymLbl(x.ym)).join(', ')}: a conta usa as ${fnum(parseNum(cuCfg().pes),1)} pessoas do Custeio.`);
+  if(ab.length) out.push(ab.map(x=>`${ymLbl(x.ym)}: ${esc(x.motivo)}${x.st==='aberto'?', com despesas ainda por lançar':''}`).join('; ')+'. Fica fora da leitura e da comparação.');
+  return `<p class="note" style="margin:10px 0">${out.join(' ')}</p>`; }
+function horaCampos(ms){ if(!F.hrIn) return `<div style="margin-top:12px"><button type="button" class="btn" data-act="hrIn">Ajustar a equipe e as horas</button></div>`;
   const inp=(ym,k,v,ph,rot)=>`<input class="hr-in" id="hr_${esc(k)}_${ym}" data-chg="hrCampo" data-ym="${ym}" data-k="${esc(k)}" inputmode="decimal" aria-label="${esc(rot)}, ${ymLbl(ym)}" value="${v}" placeholder="${ph}">`;
   const nomes={}; ms.forEach(x=>x.H.todos.forEach(f=>{ nomes[f.k]=nomes[f.k]||f.nome; }));
   const cp=(k,h)=>`<tr style="background:var(--surface-2)"><td><b>${HR_CAMPOS[k]}</b><div class="cell-sub">${h}</div></td><td></td>${ms.map(x=>{ const v=parseNum((S.ajustes[x.ym]||{})[k]); return `<td class="r">${inp(x.ym,k,v>0?fnum(v,2):'',k==='hDias'?diasUteis(x.ym):'',HR_CAMPOS[k])}</td>`; }).join('')}</tr>`;
   return `<h3 class="hr-h">Dias trabalhados de cada funcionário <span class="hint">em cinza: o valor usado enquanto o campo estiver vazio</span></h3>
     <div class="tscroll"><table class="t hr-t"><thead><tr><th>Funcionário</th><th>Área</th>${ms.map(x=>`<th class="r">${ymLbl(x.ym)}</th>`).join('')}</tr></thead><tbody>
-    ${Object.keys(nomes).map(k=>`<tr><td class="cell-main">${esc(nomes[k])}</td><td><select class="p27-in" data-chg="hrArea" data-k="${esc(k)}" aria-label="Área de ${esc(nomes[k])}"><option value="0">Oficina</option><option value="1"${horaFora(k)?' selected':''}>Outra área</option></select></td>${ms.map(x=>{ const f=x.H.fs.find(y=>y.k===k); return `<td class="r">${f?inp(x.ym,'e:'+k,f.dig?fnum(f.dias,2)||'0':'',fnum(f.pad,2),'Dias de '+f.nome)+`<div class="cell-sub">${brl(f.v)}${f.esc!==null?' · dias do lançamento':f.conf?' · <span class="hr-tag" style="display:inline">confira</span>':''}</div>`:'–'}</td>`; }).join('')}</tr>`).join('')}
+    ${Object.keys(nomes).map(k=>`<tr><td class="cell-main">${esc(nomes[k])}</td><td><select class="p27-in" data-chg="hrArea" data-k="${esc(k)}" aria-label="Área de ${esc(nomes[k])}"><option value="0">Oficina</option><option value="1"${horaFora(k)?' selected':''}>Outra área</option></select></td>${ms.map(x=>{ const f=x.H.fs.find(y=>y.k===k); return `<td class="r">${f?inp(x.ym,'e:'+k,f.dig?fnum(f.dias,2)||'0':'',fnum(f.pad,2),'Dias de '+f.nome)+`<div class="cell-sub">${brl(f.v)}${f.esc!==null?' · dias do lançamento':''}</div>`:'–'}</td>`; }).join('')}</tr>`).join('')}
     ${cp('hDias','segunda a sexta, sem feriados nacionais; ajuste para feriado local ou ponte')}${cp('hEx','em horas, não em reais')}${cp('hTot','opcional: se tiver o total do ponto, com as extras, vale para os custos 2 e 3')}
     </tbody><tfoot><tr><td>Horas trabalhadas</td><td></td>${ms.map(x=>`<td class="r">${fnum(x.h,1)} h</td>`).join('')}</tr></tfoot></table></div>
     <p class="note">Aparecem os nomes com salário, adiantamento, horas extras ou rescisão no mês, os mesmos do quadro Equipe. Quem é de outra área, como marketing, sai da mão de obra e das horas e entra só no custo 3, como despesa. Esses campos não mudam os "Dias trabalhados" do DRE.</p>
