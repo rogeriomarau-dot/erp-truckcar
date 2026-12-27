@@ -2063,18 +2063,24 @@ CHG.perAte=el=>{ const P=F[el.dataset.key]; P.ate=+el.value; if((P.de??0)>P.ate)
 CHG.perIdx=el=>{ const P=F[el.dataset.key]; P[P.tipo]=+el.value; render(); };
 
 /* ---------- Detalhe dos lançamentos de uma linha ---------- */
+/* Ordenação pelo cabeçalho; a escolha vale para as próximas janelas até recarregar a página */
+F.detOrd={k:'data', dir:1};
+const sitDet=x=>x.prev?'Previsto':ST_NOME[x.l.tipo][stL(x.l)];
+const COLS_DET=[['data','Data',x=>x.data||''],['tipo','Tipo',x=>x.l.tipo],['pes','Fornecedor / cliente',x=>norm(nomePessoa(x.l))],['cat','Categoria',x=>norm(nomeConta(x.contaId))],['sit','Situação',x=>norm(sitDet(x))],['valor','Valor',x=>x.valor,1]];
+function ordenarDet(itens){ const o=F.detOrd, fn=COLS_DET.find(c=>c[0]===o.k)[2];
+  return itens.sort((a,b)=>{ const x=fn(a), y=fn(b); return (x<y?-1:x>y?1:0)*o.dir || (a.data||'').localeCompare(b.data||'') || nomePessoa(a.l).localeCompare(nomePessoa(b.l)); }); }
+const thDet=()=>COLS_DET.map(([k,n,,num])=>{ const o=F.detOrd, on=o.k===k; return `<th class="${num?'r ':''}th-sort${on?' on':''}" data-m="ord" data-k="${k}" aria-sort="${on?(o.dir>0?'ascending':'descending'):'none'}" title="Ordenar">${n}<span class="ord">${on?(o.dir>0?'▲':'▼'):'↕'}</span></th>`; }).join('');
 function abrirDetalhe(titulo, itens, sub){
-  itens.sort((a,b)=>(a.data||'').localeCompare(b.data||'') || nomePessoa(a.l).localeCompare(nomePessoa(b.l)));
+  ordenarDet(itens);
   const tR=itens.filter(x=>x.l.tipo==='R').reduce((a,x)=>a+x.valor,0), tP=itens.filter(x=>x.l.tipo==='P').reduce((a,x)=>a+x.valor,0);
   const porConta={}; itens.forEach(x=>{ const k=x.contaId||''; porConta[k]=(porConta[k]||0)+(x.l.tipo==='P'?x.valor:-x.valor); }); const pcK=Object.keys(porConta);
   const resumoC= pcK.length>1&&pcK.length<=8? `<div class="det-res">${pcK.sort((a,b)=>Math.abs(porConta[b])-Math.abs(porConta[a])).map(k=>`<div><span>${esc(nomeConta(k)||'Sem categoria')}</span><b>${brl(Math.abs(porConta[k]))}</b></div>`).join('')}</div>`:'';
-  const corpo = itens.length? `<p class="note">${sub||''}</p>${resumoC}<div class="tscroll"><table class="t"><thead><tr><th>Data</th><th>Tipo</th><th>Fornecedor / cliente</th><th>Categoria</th><th>Situação</th><th class="r">Valor</th></tr></thead><tbody>
-    ${itens.map(x=>{ const l=x.l, s=stL(l); return `<tr class="click" data-m="abrir" data-id="${l.id}"><td class="num">${dataBR(x.data)}</td><td>${l.tipo==='P'?'A pagar':'A receber'}</td>
+  const linhas=()=>itens.map(x=>{ const l=x.l, s=stL(l); return `<tr class="click" data-m="abrir" data-id="${l.id}"><td class="num">${dataBR(x.data)}</td><td>${l.tipo==='P'?'A pagar':'A receber'}</td>
       <td><div class="cell-main">${esc(nomePessoa(l)||'—')}</div><div class="cell-sub">${esc(l.descricao||'')}${l.documento?' · '+esc(l.documento):''}</div></td>
       <td class="cell-sub">${esc(nomeConta(x.contaId))}${l.rateio&&l.rateio.length>1?`<div>parte de ${brl(l.valor)}</div>`:''}</td>
-      <td><span class="pill ${x.prev?'aberto':s}">${x.prev?'Previsto':ST_NOME[l.tipo][s]}</span></td><td class="r">${brl(x.valor)}</td></tr>`; }).join('')}
-    </tbody><tfoot>${tR?`<tr><td colspan="5">Receitas / entradas</td><td class="r">${brl(tR)}</td></tr>`:''}${tP?`<tr><td colspan="5">Despesas / saídas</td><td class="r">${brl(tP)}</td></tr>`:''}${tR&&tP?`<tr><td colspan="5">Diferença</td><td class="r">${brl(tR-tP)}</td></tr>`:''}</tfoot></table></div>
-    <p class="note">Toque em um lançamento para abrir, editar ou baixar.</p>`
+      <td><span class="pill ${x.prev?'aberto':s}">${sitDet(x)}</span></td><td class="r">${brl(x.valor)}</td></tr>`; }).join('');
+  const corpo = itens.length? `<p class="note">${sub||''}</p>${resumoC}<div class="tscroll" id="detBox"><table class="t"><thead><tr>${thDet()}</tr></thead><tbody>${linhas()}</tbody><tfoot>${tR?`<tr><td colspan="5">Receitas / entradas</td><td class="r">${brl(tR)}</td></tr>`:''}${tP?`<tr><td colspan="5">Despesas / saídas</td><td class="r">${brl(tP)}</td></tr>`:''}${tR&&tP?`<tr><td colspan="5">Diferença</td><td class="r">${brl(tR-tP)}</td></tr>`:''}</tfoot></table></div>
+    <p class="note">Clique no cabeçalho de uma coluna para ordenar (de novo para inverter). Toque em um lançamento para abrir, editar ou baixar.</p>`
     : vazio('Nenhum lançamento','Este valor não vem de contas a pagar ou a receber (por exemplo, estoques digitados no DRE).');
   const exp=fmt=>async b=>{ const R=relDetalhe(titulo, itens, sub, porConta); const txt=b.innerHTML; b.disabled=true; b.textContent='Gerando…';
     try{ await carregarLibs(fmt); const blob= fmt==='pdf'? gerarPDF(R) : await gerarXLSX(R); const nome=R.arquivo.normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^\w-]+/g,'_').replace(/_+/g,'_')+'.'+fmt;
@@ -2082,7 +2088,10 @@ function abrirDetalhe(titulo, itens, sub){
     catch(e){ console.error(e); toast(e&&e.message==='lib'?'Sem internet para gerar o arquivo agora. Conecte e tente de novo.':'Não consegui gerar o arquivo.'); }
     finally{ b.disabled=false; b.innerHTML=txt; } };
   const bts=itens.length?`<div class="row"><button class="btn" type="button" data-m="detPdf">${ICO_PDF}PDF</button><button class="btn" type="button" data-m="detXlsx">${ICO_XLS}Excel</button></div>`:'<span></span>';
-  abrirModal(titulo, corpo, `${bts}<button class="btn" data-m="fechar">Fechar</button>`, { abrir:b=>{ const l=S.lancamentos.find(x=>x.id===b.dataset.id); if(l) formLanc(l.tipo,l); }, detPdf:exp('pdf'), detXlsx:exp('xlsx') });
+  abrirModal(titulo, corpo, `${bts}<button class="btn" data-m="fechar">Fechar</button>`, { abrir:b=>{ const l=S.lancamentos.find(x=>x.id===b.dataset.id); if(l) formLanc(l.tipo,l); },
+    ord:b=>{ const o=F.detOrd, k=b.dataset.k; if(o.k===k) o.dir=-o.dir; else { o.k=k; o.dir=k==='valor'?-1:1; } ordenarDet(itens);
+      const box=$('#sheet').querySelector('#detBox'); box.querySelector('thead tr').innerHTML=thDet(); box.querySelector('tbody').innerHTML=linhas(); box.scrollTop=0; },
+    detPdf:exp('pdf'), detXlsx:exp('xlsx') });
   $('#sheet').classList.add('lg');
 }
 const ICO_PDF='<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" style="margin-right:6px;vertical-align:-3px"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg>';
