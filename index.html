@@ -2278,11 +2278,10 @@ function dreLinhas(ano, reg){ const caixa=reg==='caixa';
   if(!caixa) L.push({label:'Estoque inicial',vals:ei,cls:'info',edit:'ei'}); L.push({label:caixa?'(+) Compras pagas':'(+) Compras',vals:compras,cls:'info',dr:S_('csv')}); sec('csv'); if(!caixa) L.push({label:'(-) Estoque final',vals:ef,cls:'info',edit:'ef'});
   const cvo=st('custo_out'); L.push({label:'(-) CUSTOS VARIÁVEIS (OUTROS)',vals:cvo,cls:'tot',dr:S_('custo_out')}); sec('custo_out');
   const lb=rec.map((v,i)=>v-ded[i]-csv[i]-cvo[i]); { const tipo=k=>ANTES_MC.flatMap(s=>gruposDe(s).flatMap(g=>g.contas.filter(c=>classeDe(c,g)===k))), sv=cs=>cs.reduce((a,c)=>add(a,V[c.id]||Z()),Z()), ci=tipo('custovar'), co=tipo('custoout'), vi=sv(ci).map((v,i)=>v+ei[i]-ef[i]), vo=sv(co);
-    L.push({label:'Total dos custos variáveis',vals:add(vi,vo),cls:'info',dr:{contas:ci.concat(co).map(c=>c.id)}}); L.push({label:'dos quais insumos',vals:vi,cls:'info',dr:{contas:ci.map(c=>c.id)}}); L.push({label:'dos quais outros custos',vals:vo,cls:'info',dr:{contas:co.map(c=>c.id)}}); }
+    L.push({label:'Total dos custos variáveis',vals:add(vi,vo),cls:'info',dr:{contas:ci.concat(co).map(c=>c.id)}}); }
   L.push({label:'(=) MARGEM DE CONTRIBUIÇÃO',vals:lb,cls:'res',dr:S_('receita','deducoes','csv','custo_out')});
   const fxs=cfx.reduce((a,c)=>add(a,V[c.id]||Z()),Z()); if(fxs.some(Boolean)){ L.push({label:'(-) CUSTOS FIXOS',vals:fxs,cls:'tot',dr:{contas:[...cfxId]}}); cfx.forEach(c=>{ const cv=V[c.id]; if(cv&&cv.some(Boolean)) L.push({label:c.nome,vals:cv,cls:'grp',dr:{contas:[c.id]}}); }); }
   const dop=st('desp_op'); L.push({label:'(-) DESPESAS OPERACIONAIS',vals:dop,cls:'tot',dr:S_('desp_op')});
-  ['fixa','fixavar','variavel'].forEach(k=>{ const cs=gruposDe('desp_op').flatMap(g=>g.contas.filter(c=>classeDe(c,g)===k)), v=cs.reduce((a,c)=>add(a,V[c.id]||Z()),Z()); if(v.some(Boolean)) L.push({label:'das quais '+{fixa:'fixas',fixavar:'fixas-variáveis',variavel:'variáveis'}[k],vals:v,cls:'info',dr:{contas:cs.map(c=>c.id)}}); });
   sec('desp_op');
   const ebitda=add(add(lb,fxs,-1),dop,-1); L.push({label:'(=) RESULTADO OPERACIONAL (EBITDA)',vals:ebitda,cls:'res',dr:S_('receita','deducoes','csv','custo_out','desp_op')});
   const fr=st('fin_rec'), fd=st('fin_desp'), rf=add(fr,fd,-1); L.push({label:'(-/+) RESULTADO FINANCEIRO',vals:rf,cls:'tot',dr:S_('fin_rec','fin_desp')}); sec('fin_rec'); sec('fin_desp');
