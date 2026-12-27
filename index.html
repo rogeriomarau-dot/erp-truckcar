@@ -691,6 +691,7 @@ const SECOES={
   perdas:{nome:'Perdas de produtos',curto:'Perdas',nat:'P'},
   deducoes:{nome:'Deduções da receita',curto:'Deduções',nat:'P'},
   csv:{nome:'Custo dos serviços vendidos (CSV)',curto:'CSV',nat:'P'},
+  custo_out:{nome:'Custos variáveis (outros)',curto:'Custo var. outros',nat:'P'},
   desp_op:{nome:'Despesas operacionais',curto:'Desp. operacional',nat:'P'},
   fin_rec:{nome:'Receitas financeiras',curto:'Rec. financeira',nat:'R'},
   fin_desp:{nome:'Despesas financeiras',curto:'Desp. financeira',nat:'P'},
@@ -699,7 +700,7 @@ const SECOES={
   distrib:{nome:'Distribuição dos resultados',curto:'Distribuição',nat:'P'},
   prov:{nome:'Provisões',curto:'Provisão',nat:'P'}
 };
-const ORDEM=['receita','perdas','deducoes','csv','desp_op','fin_rec','fin_desp','ir','nao_op','distrib','prov'];
+const ORDEM=['receita','deducoes','csv','custo_out','desp_op','fin_rec','fin_desp','ir','nao_op','distrib','prov'];
 function planoPadrao(){
   const P=[
     ['receita','Setor chapeação caminhões',['Pequeno porte','Médio porte','Grande porte']],
@@ -710,10 +711,10 @@ function planoPadrao(){
     ['receita','Setor polimento carros',['Pequeno porte','Médio porte','Grande porte']],
     ['receita','Setor higienização caminhões',['Pequeno porte','Médio porte','Grande porte']],
     ['receita','Setor higienização carros',['Pequeno porte','Médio porte','Grande porte']],
-    ['perdas','Perdas de produtos',['Perdas de produtos (validade/outros)']],
     ['deducoes','Impostos e taxas',['PIS - 0,65%','COFINS - 3,0%','ISSQN','MEI','ICMS']],
-    ['deducoes','Despesas financeiras / antecipações',['Taxas cartões crédito','Taxas cartões débito','Taxas PIX','Despesas financeiras - bancos/outros']],
-    ['deducoes','Despesas variáveis',['Despesa com motoboy','Despesa com frete de peças']],
+    ['deducoes','Perdas de produtos',['Perdas de produtos (validade/outros)']],
+    ['custo_out','Custos financeiros / antecipações',['Taxas cartões crédito','Taxas cartões débito','Taxas PIX','Despesas financeiras - bancos/outros']],
+    ['custo_out','Custos variáveis (frete e motoboy)',['Despesa com motoboy','Despesa com frete de peças']],
     ['csv','Tintas + materiais',['Preto','Branco','Prata','Verde','Vermelho','Azul','Catalisador','Diluente','Verniz','Thinner','Outros','Outros Mercado Livre'],true],
     ['csv','Peças',['Lixas','Parafusos','Outros'],true],
         ['desp_op','Despesas com pessoal',['Salários','Adiantamento de salários','Horas extras','FGTS s/ folha de pagamento','FGTS rescisório','Rescisões','Férias','13º salário','INSS - empresa','INSS - funcionários','DARF IR sobre folha de pagamento','Vale transporte','Alimentação funcionário',"Uniformes e EPI's"]],
@@ -822,7 +823,21 @@ function moverMaoDeObra(){ if(!S.plano||!Array.isArray(S.plano.grupos)||S.plano.
     g.secao='desp_op'; g.exCsv=true; if(norm(g.nome).trim()==='MAO DE OBRA') g.nome='Mão de obra de terceiros';
     gs.splice(gs.indexOf(g),1); const i=gs.findIndex(x=>x.secao==='desp_op'&&/PESSOAL/.test(norm(x.nome))); gs.splice(i<0?gs.length:i+1,0,g); });
   if(typeof idxV!=='undefined') idxV++; return true; }
-function migrarPlano(){ const a=migrarPlanoV2(), b=garantirVendaPecas(), c=migrarCustoVar(), d=garantirInstalacao(), e=migrarClasses(), h=moverMEI(), i=dividirCustoVar(), j=moverMaoDeObra(); return a||b||c||d||e||h||i||j; }
+/* Dez/2026: o DRE espelha o Plano de contas. Deduções fica com impostos e perdas; cartão, antecipação, frete e motoboy vão para a seção "Custos variáveis (outros)". Contas e lançamentos são os mesmos */
+function reorganizarDeducoes(){ if(!S.plano||!Array.isArray(S.plano.grupos)||S.plano.dedMig) return false; S.plano.dedMig=true; const gs=S.plano.grupos;
+  const gImp=g=>{ const n=norm(g.nome).trim(); return /IMPOST|TAXAS$/.test(n)&&!/FINANC|ANTECIP/.test(n); }, ded=gs.filter(g=>g.secao==='deducoes'), fica=g=>gImp(g)||(g.contas.length>0&&g.contas.every(c=>c.classe==='imposto')), dest=ded.find(fica);
+  ded.filter(g=>!fica(g)).forEach(g=>{ if(dest) g.contas.filter(c=>c.classe==='imposto').forEach(c=>{ g.contas.splice(g.contas.indexOf(c),1); dest.contas.push(c); });
+    g.secao='custo_out'; const n=norm(g.nome).trim(); if(n==='DESPESAS VARIAVEIS') g.nome='Custos variáveis (frete e motoboy)'; else if(/^DESPESAS FINANCEIRAS ?\/ ?ANTECIPACOES$/.test(n)) g.nome='Custos financeiros / antecipações'; });
+  gs.filter(g=>g.secao==='perdas').forEach(g=>{ g.secao='deducoes'; g.contas.forEach(c=>{ if(c.classe==='custovar'||c.classe==='custoout') delete c.classe; }); gs.splice(gs.indexOf(g),1); const i=gs.map(x=>x.secao).lastIndexOf('deducoes'); gs.splice(i<0?gs.length:i+1,0,g); });
+  if(typeof idxV!=='undefined') idxV++; return true; }
+/* Dez/2026: ISSQN retido dos prestadores: o serviço é lançado pelo líquido e o recolhimento completa o custo. É a conta ISSQN de Despesas administrativas, com nome claro e junto dos terceirizados; o ISSQN das notas emitidas segue em Deduções */
+function issqnRetido(){ if(!S.plano||!Array.isArray(S.plano.grupos)||S.plano.issRetMig) return false; const ops=S.plano.grupos.filter(g=>g.secao==='desp_op'), dest=ops.find(g=>/MAO DE OBRA/.test(norm(g.nome))); if(!dest) return false;
+  S.plano.issRetMig=true; const ehRet=c=>/ISS/.test(norm(c.nome))&&/RETID|TERCEIR/.test(norm(c.nome));
+  if(!ops.some(g=>g.contas.some(ehRet))){ const de=ops.find(g=>g!==dest&&g.contas.some(c=>/^ISS(QN)?$/.test(norm(c.nome).trim()))); let c;
+    if(de){ c=de.contas.find(c=>/^ISS(QN)?$/.test(norm(c.nome).trim())); de.contas.splice(de.contas.indexOf(c),1); c.nome='ISSQN retido de terceiros'; c.ativo=true; } else c={id:'c'+uid(), nome:'ISSQN retido de terceiros', ativo:true};
+    c.classe='variavel'; dest.contas.push(c); }
+  if(typeof idxV!=='undefined') idxV++; return true; }
+function migrarPlano(){ const a=migrarPlanoV2(), b=garantirVendaPecas(), c=migrarCustoVar(), d=garantirInstalacao(), e=migrarClasses(), h=moverMEI(), i=dividirCustoVar(), j=moverMaoDeObra(), k=reorganizarDeducoes(), l=issqnRetido(); return a||b||c||d||e||h||i||j||k||l; }
 function migrarPlanoV2(){
   if((S.plano.versao||1)>=2) return false;
   const usados=new Set(); S.lancamentos.forEach(l=>partes(l).forEach(p=>usados.add(p.contaId)));
@@ -1023,7 +1038,7 @@ const ymLbl=ym=>MES3[+ym.slice(5,7)-1]+'/'+ym.slice(2,4);
 F.vilRef=null; F.vilTodos={};
 const dadosIni=()=>(S.cfg&&S.cfg.inicioDados)||'2026-09';
 function viloesDados(ref){ const T=tratPE(), cur=hoje().slice(0,7), ms=[ymAdd(ref,-2),ymAdd(ref,-1),ref].concat(ref<cur?[cur]:[]), VC={}, Vy=y=>VC[y]||(VC[y]=valoresPorConta(y,'comp'));
-  const cats={F:{nome:'Despesas fixas', cls:'fix', ls:{}}, V:{nome:'Despesas variáveis', cls:'var', ls:{}}, C:{nome:'Custos variáveis e impostos sobre a venda', cls:'cv', ls:{}}};
+  const cats={F:{nome:'Despesas fixas', cls:'fix', ls:{}}, V:{nome:'Despesas variáveis', cls:'var', ls:{}}, C:{nome:'Custos variáveis e deduções da receita', cls:'cv', ls:{}}};
   const rec=ms.map(x=>{ const V=Vy(+x.slice(0,4)), m=+x.slice(5,7)-1; let r=0; gruposDe('receita').forEach(g=>g.contas.forEach(c=>r+=(V[c.id]||[])[m]||0)); return r; });
   ORDEM.filter(sc=>SECOES[sc].nat==='P' && sc!=='distrib' && sc!=='prov').forEach(sc=>gruposDe(sc).forEach(g=>g.contas.forEach(c=>{ const k=classeDe(c,g); if(!k) return;
     const cat=T[k]==='V'?'C':k==='variavel'?'V':'F'; const v=ms.map(x=>{ const V=Vy(+x.slice(0,4)); return Math.round(((V[c.id]||[])[+x.slice(5,7)-1]||0)*100)/100; });
@@ -1431,7 +1446,7 @@ function vPlan27(){
   const R=p27Projetar(B), t=R.t, anual=B.rec*12, bb=p27Brl, fixL=P27_FIX.filter(f=>B.fix[f.k]||meses.some(ym=>M[ym].fix[f.k]));
   const inp=(k,v,w)=>`<input class="p27-in" data-chg="p27" data-k="${k}" inputmode="decimal" value="${esc(v)}" style="width:${w||90}px">`;
   const mesSel=(k,v)=>`<select class="p27-in" data-cal="mes" data-base="1" aria-label="Mês de início" data-chg="p27" data-k="${k}">${MES3.map((m,i)=>`<option value="${i+1}"${+v===i+1?' selected':''}>a partir de ${m}</option>`).join('')}</select>`;
-  const DETN={cv:'Custos variáveis (insumos)', co:'Custos variáveis (outros custos)', dv:'Impostos sobre a venda', variavel:'Despesas variáveis', cmo:'Mão de obra (CMO)', custofixo:'Custos fixos', fixa:'Despesas fixas', fixavar:'Despesas fixas-variáveis'};
+  const DETN={cv:'Custos variáveis (insumos)', co:'Custos variáveis (outros custos)', dv:'Deduções da receita (impostos e perdas)', variavel:'Despesas variáveis', cmo:'Mão de obra (CMO)', custofixo:'Custos fixos', fixa:'Despesas fixas', fixavar:'Despesas fixas-variáveis'};
   const det=(lst,bk)=>lst&&lst.length?`<button type="button" class="p27-ver" data-act="p27Det" data-ym="base" data-b="${bk}" data-t="${esc(DETN[bk]||'')}">Ver contas (${lst.length}) e lançamentos</button>`:'';
   const cfM=m=>P27_FIX.reduce((a,f)=>a+(m.fix[f.k]||0),0), mcM=m=>m.rec-m.cv-m.co-m.dv, bm={rec:B.rec, cv:B.cv, co:B.co, dv:B.dv, fix:B.fix};
   const cel=(v,m,pf,dk,lbl,base)=>`<td class="r ${v<0?'neg-t':''}${base?' p27-base':''}${dk?' p27-click':''}${!base&&dk&&!P27.sel.includes(dk)?' p27-off':''}${!base&&!dk&&m.__ym&&!P27.sel.includes(m.__ym)?' p27-off':''}"${dk?` data-act="p27Det" data-ym="${dk}" data-b="${lbl[1]}" data-t="${esc(DETN[lbl[1]]||lbl[0])}" title="Ver o que compõe este valor"`:''}>${bb(v)}${pf?`<div class="cell-sub">${pct(m.rec?v/m.rec:0)}</div>`:''}</td>`;
@@ -1445,7 +1460,7 @@ function vPlan27(){
   const s1=`<div class="card"><div class="card-h"><h2>1 · Onde estamos · números reais</h2><span class="hint">Por competência, mesma base do DRE e do Ponto de equilíbrio</span></div>
     <p class="note" style="margin:0 0 6px">Meses que formam a <b>base</b> (média mensal usada na projeção). Clique para incluir ou tirar. Os meses fora da base continuam na tabela, em cinza, só para comparação:</p>${chips}
     <div class="tscroll" style="margin-top:12px"><table class="t"><thead><tr><th>Mês</th>${meses.map(ym=>`<th class="r${P27.sel.includes(ym)?'':' p27-off'}">${ymLbl(ym)}${P27.sel.includes(ym)?' ✓':'<div class="cell-sub" style="text-transform:none;letter-spacing:0">fora da base</div>'}</th>`).join('')}<th class="r p27-base">Média base (${B.n})</th></tr></thead><tbody>
-      ${rowPE}${row('Faturamento',m=>m.rec,HL,false,'rec')}${row('(−) Custos variáveis',m=>m.cv+m.co,'',true,'cv,co')}${row('<span class="cell-sub" style="padding-left:14px">Insumos</span>',m=>m.cv,'',true,'cv')}${row('<span class="cell-sub" style="padding-left:14px">Outros custos</span>',m=>m.co,'',true,'co')}${row('(−) Impostos sobre a venda',m=>m.dv,'',true,'dv')}
+      ${rowPE}${row('Faturamento',m=>m.rec,HL,false,'rec')}${row('(−) Custos variáveis',m=>m.cv+m.co,'',true,'cv,co')}${row('<span class="cell-sub" style="padding-left:14px">Insumos</span>',m=>m.cv,'',true,'cv')}${row('<span class="cell-sub" style="padding-left:14px">Outros custos</span>',m=>m.co,'',true,'co')}${row('(−) Deduções da receita',m=>m.dv,'',true,'dv')}
       ${row('(=) Margem de contribuição',mcM,MC,true,'rec,cv,co,dv')}${fixL.map(f=>row('(−) '+f.t,m=>m.fix[f.k]||0,'',true,f.k)).join('')}
       ${row('(=) Resultado operacional',m=>mcM(m)-cfM(m),RS,true,'rec,cv,co,dv,'+FB)}
     </tbody></table></div>
@@ -1466,7 +1481,7 @@ function vPlan27(){
       <tr style="${HL}"><td class="cell-main">Faturamento</td><td class="r">${bb(B.rec)}</td><td class="r">100,0%</td><td>+ ${p27Num(P27.cresc,1)}% no ano</td><td class="r">${bb(t.rec/12)}</td><td class="r">100,0%</td></tr>
       <tr><td><b>Custos variáveis · insumos</b><div class="cell-sub">Tintas, materiais, peças e variação de estoque.</div>${det(B.contas.cv,'cv')}</td><td class="r">${bb(B.cv)}</td><td class="r">${pct(B.cvP)}</td><td>${inp('cvMeta',p27Num(P27.cvMeta!==null?P27.cvMeta:B.cvP*100,1),80)} % do faturamento</td><td class="r">${bb(t.cv/12)}</td><td class="r">${pct(R.cvP)}</td></tr>
       <tr><td><b>Custos variáveis · outros custos</b><div class="cell-sub">Taxas de cartão, antecipação de boletos, frete e motoboy.</div>${det(B.contas.co,'co')}</td><td class="r">${bb(B.co)}</td><td class="r">${pct(B.coP)}</td><td>${inp('coMeta',p27Num(P27.coMeta!==null?P27.coMeta:B.coP*100,1),80)} % do faturamento</td><td class="r">${bb(t.co/12)}</td><td class="r">${pct(R.coP)}</td></tr>
-      <tr><td><b>Impostos sobre a venda</b><div class="cell-sub">Simples, ISS, PIS, COFINS e ICMS lançados em Deduções da receita.</div>${det(B.contas.dv,'dv')}</td><td class="r">${bb(B.dv)}</td><td class="r">${pct(B.dvP)}</td><td>${inp('dvMeta',p27Num(P27.dvMeta!==null?P27.dvMeta:B.dvP*100,1),80)} % do faturamento</td><td class="r">${bb(t.dv/12)}</td><td class="r">${pct(R.dvP)}</td></tr>
+      <tr><td><b>Deduções da receita</b><div class="cell-sub">Impostos sobre a venda (Simples, ISS, PIS, COFINS e ICMS) e perdas de produtos.</div>${det(B.contas.dv,'dv')}</td><td class="r">${bb(B.dv)}</td><td class="r">${pct(B.dvP)}</td><td>${inp('dvMeta',p27Num(P27.dvMeta!==null?P27.dvMeta:B.dvP*100,1),80)} % do faturamento</td><td class="r">${bb(t.dv/12)}</td><td class="r">${pct(R.dvP)}</td></tr>
       <tr style="${MC}"><td class="cell-main">(=) Margem de contribuição</td><td class="r">${bb(B.mc)}</td><td class="r">${pct(B.mcP)}</td><td></td><td class="r">${bb(t.mc/12)}</td><td class="r">${pct(t.mcP)}</td></tr>
       ${P27_FIX.filter(f=>B.fix[f.k]).map(f=>`<tr><td><b>${f.t}</b><div class="cell-sub">${f.d}</div>${det(B.contas[f.k],f.k)}</td><td class="r">${bb(B.fix[f.k])}</td><td class="r">${pct(B.rec?B.fix[f.k]/B.rec:0)}</td>
         <td>${inp('reaj.'+f.k,p27Num(P27.reaj[f.k],1),70)} % ${f.k==='fixavar'?'(negativo = meta de redução)':'de reajuste'} ${mesSel('reajMes.'+f.k,P27.reajMes[f.k])}</td><td class="r">${bb(t.fx[f.k]/12)}</td><td class="r">${pct(t.rec?t.fx[f.k]/t.rec:0)}</td></tr>`).join('')}
@@ -1491,7 +1506,7 @@ function vPlan27(){
   const lin=(lbl,f,st)=>`<tr${st?` style="${st}"`:''}><td class="cell-main">${lbl}</td>${R.out.map(o=>`<td class="r ${f(o)<0?'neg-t':''}">${f(o)===null?'—':bb(f(o))}</td>`).join('')}<td class="r p27-base">${f(t)===null?'—':bb(f(t))}</td></tr>`;
   const s4=`<div class="card"><div class="card-h"><h2>4 · Projeção mês a mês · 2027</h2><span class="hint">DRE gerencial simplificada</span></div>
     <div class="tscroll"><table class="t p27-m"><thead><tr><th>2027</th>${MES3.map(m=>`<th class="r">${m}</th>`).join('')}<th class="r p27-base">Total</th></tr></thead><tbody>
-      ${lin('Faturamento',o=>o.rec,HL)}${lin('(−) Custos variáveis · insumos',o=>o.cv)}${lin('(−) Custos variáveis · outros custos',o=>o.co)}${lin('(−) Impostos sobre a venda',o=>o.dv)}${lin('(=) Margem de contribuição',o=>o.mc,MC)}
+      ${lin('Faturamento',o=>o.rec,HL)}${lin('(−) Custos variáveis · insumos',o=>o.cv)}${lin('(−) Custos variáveis · outros custos',o=>o.co)}${lin('(−) Deduções da receita',o=>o.dv)}${lin('(=) Margem de contribuição',o=>o.mc,MC)}
       ${P27_FIX.filter(f=>B.fix[f.k]).map(f=>lin('(−) '+f.t,o=>o.fx[f.k])).join('')}${t.novas?lin('(−) Novas despesas fixas',o=>o.novas):''}
       ${lin('(=) Resultado operacional',o=>o.res,RS)}
       <tr><td class="cell-main">% do faturamento</td>${R.out.map(o=>`<td class="r ${o.res<0?'neg-t':''}">${pct(o.rec?o.res/o.rec:0)}</td>`).join('')}<td class="r p27-base">${pct(t.rec?t.res/t.rec:0)}</td></tr>
@@ -2174,7 +2189,7 @@ function fvLinhas(ano, reg){
     return tot; };
   const est= reg==='caixa'? null : {label:'Variação de estoque (estoque inicial − final, do DRE)', vals:aj('ei').map((v,i)=>v-aj('ef')[i])};
   const cc=bloco('C','(−) CUSTOS VARIÁVEIS', est);
-  const dv=bloco('V','(−) IMPOSTOS SOBRE A VENDA');
+  const dv=bloco('V','(−) DEDUÇÕES DA RECEITA');
   const cv=add(cc,dv);
   const mc=add(rec,cv,-1); L.push({label:'(=) MARGEM DE CONTRIBUIÇÃO', vals:mc, cls:'res'});
   const cf=bloco('F','(−) CUSTOS FIXOS E DESPESAS');
@@ -2194,7 +2209,7 @@ function vFixVar(){
   const dCel=(r,idx,m,v,neg)=> (r.dr && v)? `<td class="v dr ${neg?'neg':''}" data-act="fvDrill" data-i="${idx}" data-m="${m}" title="Ver lançamentos">${fmoney(v)}</td>` : `<td class="v ${neg?'neg':''}">${v?fmoney(v):'–'}</td>`;
   const linhas=L.map((r,idx)=>{
     if(r.cls==='acc' && !aberto(r.pai)) return '';
-    const temFilhos=r.cls==='grp' && r.gid && r.gid!=='_perdas';
+    const temFilhos=r.cls==='grp' && r.gid;
     const lbl=temFilhos?`<button class="tg" data-act="fvTg" data-g="${r.gid}" aria-expanded="${!!aberto(r.gid)}">${esc(r.label)}</button>`:esc(r.label);
     const tot=soma(r.vals);
     const cel=MS.map(i=>{ const v=r.vals[i]; let c;
@@ -2222,7 +2237,7 @@ function vFixVar(){
     <label class="check"><input type="checkbox" data-chg="fvAH" ${F.fvAH?'checked':''}> AH% (mês a mês)</label></div>
   ${semDados?`<div class="warnbox">${caixa?`Ainda não há pagamentos ou recebimentos baixados em ${ano}.`:`Ainda não há lançamentos com competência em ${ano}.`}</div>`:''}
   <div class="card" style="padding:0"><div class="tscroll" style="max-height:72vh;overflow:auto"><table class="dre"><thead><tr><th>Fixas × variáveis ${caixa?'(caixa)':'(competência)'} · ${esc(rotuloPer(F.fvP,ano))}</th>${cols}${varios?'<th>Total</th><th>AV%</th><th>Média/mês</th>':''}</tr></thead><tbody>${linhas}</tbody></table></div></div>
-  <p class="note">Mostra, mês a mês, as despesas variáveis e as fixas lado a lado com a receita. A classificação de cada conta é a mesma do <b>Ponto de equilíbrio</b> (Plano de contas › Classificação); só custos variáveis e impostos sobre a venda reduzem a margem, e as despesas variáveis ficam depois dela. Use <b>AV%</b> para ver o peso de cada despesa sobre a receita e <b>AH%</b> para ver quanto cada uma subiu ou caiu em relação ao mês anterior. Toque em qualquer valor para ver os lançamentos. ${caixa?'Regime de caixa: só o que foi efetivamente pago e recebido, no mês da baixa.':'Regime de competência: pelo mês da competência de cada lançamento; a variação de estoque do DRE entra nas variáveis.'}${varios?` Média/mês considera ${nMed} ${nMed===1?'mês':'meses'} com lançamentos no período.`:''}</p>`;
+  <p class="note">Mostra, mês a mês, as despesas variáveis e as fixas lado a lado com a receita. A classificação de cada conta é a mesma do <b>Ponto de equilíbrio</b> (Plano de contas › Classificação); só custos variáveis e deduções da receita (impostos e perdas) reduzem a margem, e as despesas variáveis ficam depois dela. Use <b>AV%</b> para ver o peso de cada despesa sobre a receita e <b>AH%</b> para ver quanto cada uma subiu ou caiu em relação ao mês anterior. Toque em qualquer valor para ver os lançamentos. ${caixa?'Regime de caixa: só o que foi efetivamente pago e recebido, no mês da baixa.':'Regime de competência: pelo mês da competência de cada lançamento; a variação de estoque do DRE entra nas variáveis.'}${varios?` Média/mês considera ${nMed} ${nMed===1?'mês':'meses'} com lançamentos no período.`:''}</p>`;
 }
 ACT.fvDrill=el=>{ if(!FV_CACHE) return; const {L,ano,m0,m1}=FV_CACHE; const r=L[+el.dataset.i]; if(!r||!r.dr) return;
   const t=el.dataset.m==='T'; const a=t?m0:+el.dataset.m, b=t?m1:+el.dataset.m;
@@ -2242,7 +2257,7 @@ function valoresPorConta(ano, reg){ const V={}; ativos().forEach(l=>{ const mv_=
 function dreLinhas(ano, reg){ const caixa=reg==='caixa';
   const V=valoresPorConta(ano, reg), Z=()=>Array(12).fill(0);
   const add=(a,b,k=1)=>a.map((x,i)=>x+k*b[i]);
-  /* custo fixo e CMO não reduzem a margem: saem de Deduções/CSV e aparecem em linha própria logo depois dela */
+  /* custo fixo e CMO não reduzem a margem: saem do grupo e aparecem em linha própria logo depois dela */
   const cfx=[]; ANTES_MC.forEach(s=>gruposDe(s).forEach(g=>g.contas.forEach(c=>{ if(['custofixo','cmo'].includes(classeDe(c,g))) cfx.push(c); }))); const cfxId=new Set(cfx.map(c=>c.id));
   const gt=g=>g.contas.filter(c=>!cfxId.has(c.id)).reduce((a,c)=>add(a,V[c.id]||Z()),Z());
   const st=s=>gruposDe(s).reduce((a,g)=>add(a,gt(g)),Z());
@@ -2250,35 +2265,36 @@ function dreLinhas(ano, reg){ const caixa=reg==='caixa';
   const L=[]; const S_=(...s)=>s.includes('desp_op')||!cfxId.size?{secoes:s}:{secoes:s, exc:[...cfxId]};
   const sec=s=>gruposDe(s).forEach(g=>{ const v=gt(g); L.push({label:g.nome,vals:v,cls:'grp',gid:g.id,dr:{contas:g.contas.map(c=>c.id)}}); g.contas.forEach(c=>{ if(cfxId.has(c.id)) return; const cv=V[c.id]||Z(); if(c.ativo===false && !cv.some(Boolean)) return; L.push({label:c.nome,vals:cv,cls:'acc',pai:g.id,dr:{contas:[c.id]}}); }); });
   const dias=aj('dias');
-  const rec=st('receita'), perdas=st('perdas'), recOp=add(rec,perdas,-1);
+  const rec=st('receita');
   L.push({label:'Dias trabalhados',vals:dias,cls:'info',edit:'dias',int:true});
-  L.push({label:'Faturamento médio por dia',vals:recOp.map((v,i)=>dias[i]?v/dias[i]:0),cls:'info',semTotal:true});
+  L.push({label:'Faturamento médio por dia',vals:rec.map((v,i)=>dias[i]?v/dias[i]:0),cls:'info',semTotal:true});
   L.push({label:'(+) RECEITAS OPERACIONAIS',vals:rec,cls:'tot',dr:S_('receita')});
   const gRec=gruposDe('receita'); if(gRec.length===1){ gRec[0].contas.forEach(c=>{ const cv=V[c.id]||Z(); if(c.ativo===false && !cv.some(Boolean)) return; L.push({label:c.nome,vals:cv,cls:'grp',dr:{contas:[c.id]}}); }); } else sec('receita');
-  L.push({label:'(-) Perdas de produtos (validade/outros)',vals:perdas,cls:'grp',gid:'_perdas',dr:S_('perdas')});
-  L.push({label:'(=) RECEITA BRUTA',vals:recOp,cls:'res',dr:S_('receita','perdas')});
+  L.push({label:'(=) RECEITA BRUTA',vals:rec,cls:'res',dr:S_('receita')});
   const ded=st('deducoes'); L.push({label:'(-) DEDUÇÕES DA RECEITA',vals:ded,cls:'tot',dr:S_('deducoes')}); sec('deducoes');
+  L.push({label:'(=) RECEITA LÍQUIDA',vals:add(rec,ded,-1),cls:'res',dr:S_('receita','deducoes')});
   const compras=st('csv'), ei=caixa?Z():aj('ei'), ef=caixa?Z():aj('ef'), csv=ei.map((v,i)=>v+compras[i]-ef[i]);
   L.push({label:'(-) CUSTO DOS SERVIÇOS VENDIDOS (CSV)',vals:csv,cls:'tot',dr:S_('csv')});
   if(!caixa) L.push({label:'Estoque inicial',vals:ei,cls:'info',edit:'ei'}); L.push({label:caixa?'(+) Compras pagas':'(+) Compras',vals:compras,cls:'info',dr:S_('csv')}); sec('csv'); if(!caixa) L.push({label:'(-) Estoque final',vals:ef,cls:'info',edit:'ef'});
-  const lb=recOp.map((v,i)=>v-ded[i]-csv[i]); { const tipo=k=>ANTES_MC.flatMap(s=>gruposDe(s).flatMap(g=>g.contas.filter(c=>classeDe(c,g)===k))), sv=cs=>cs.reduce((a,c)=>add(a,V[c.id]||Z()),Z()), ci=tipo('custovar'), co=tipo('custoout'), vi=sv(ci).map((v,i)=>v+ei[i]-ef[i]), vo=sv(co);
+  const cvo=st('custo_out'); L.push({label:'(-) CUSTOS VARIÁVEIS (OUTROS)',vals:cvo,cls:'tot',dr:S_('custo_out')}); sec('custo_out');
+  const lb=rec.map((v,i)=>v-ded[i]-csv[i]-cvo[i]); { const tipo=k=>ANTES_MC.flatMap(s=>gruposDe(s).flatMap(g=>g.contas.filter(c=>classeDe(c,g)===k))), sv=cs=>cs.reduce((a,c)=>add(a,V[c.id]||Z()),Z()), ci=tipo('custovar'), co=tipo('custoout'), vi=sv(ci).map((v,i)=>v+ei[i]-ef[i]), vo=sv(co);
     L.push({label:'Total dos custos variáveis',vals:add(vi,vo),cls:'info',dr:{contas:ci.concat(co).map(c=>c.id)}}); L.push({label:'dos quais insumos',vals:vi,cls:'info',dr:{contas:ci.map(c=>c.id)}}); L.push({label:'dos quais outros custos',vals:vo,cls:'info',dr:{contas:co.map(c=>c.id)}}); }
-  L.push({label:'(=) MARGEM DE CONTRIBUIÇÃO',vals:lb,cls:'res',dr:S_('receita','perdas','deducoes','csv')});
+  L.push({label:'(=) MARGEM DE CONTRIBUIÇÃO',vals:lb,cls:'res',dr:S_('receita','deducoes','csv','custo_out')});
   const fxs=cfx.reduce((a,c)=>add(a,V[c.id]||Z()),Z()); if(fxs.some(Boolean)){ L.push({label:'(-) CUSTOS FIXOS',vals:fxs,cls:'tot',dr:{contas:[...cfxId]}}); cfx.forEach(c=>{ const cv=V[c.id]; if(cv&&cv.some(Boolean)) L.push({label:c.nome,vals:cv,cls:'grp',dr:{contas:[c.id]}}); }); }
   const dop=st('desp_op'); L.push({label:'(-) DESPESAS OPERACIONAIS',vals:dop,cls:'tot',dr:S_('desp_op')});
   ['fixa','fixavar','variavel'].forEach(k=>{ const cs=gruposDe('desp_op').flatMap(g=>g.contas.filter(c=>classeDe(c,g)===k)), v=cs.reduce((a,c)=>add(a,V[c.id]||Z()),Z()); if(v.some(Boolean)) L.push({label:'das quais '+{fixa:'fixas',fixavar:'fixas-variáveis',variavel:'variáveis'}[k],vals:v,cls:'info',dr:{contas:cs.map(c=>c.id)}}); });
   sec('desp_op');
-  const ebitda=add(add(lb,fxs,-1),dop,-1); L.push({label:'(=) RESULTADO OPERACIONAL (EBITDA)',vals:ebitda,cls:'res',dr:S_('receita','perdas','deducoes','csv','desp_op')});
+  const ebitda=add(add(lb,fxs,-1),dop,-1); L.push({label:'(=) RESULTADO OPERACIONAL (EBITDA)',vals:ebitda,cls:'res',dr:S_('receita','deducoes','csv','custo_out','desp_op')});
   const fr=st('fin_rec'), fd=st('fin_desp'), rf=add(fr,fd,-1); L.push({label:'(-/+) RESULTADO FINANCEIRO',vals:rf,cls:'tot',dr:S_('fin_rec','fin_desp')}); sec('fin_rec'); sec('fin_desp');
-  const rair=add(ebitda,rf); L.push({label:'(=) RESULTADO ANTES DO IRPJ E CSLL',vals:rair,cls:'res',dr:S_('receita','perdas','deducoes','csv','desp_op','fin_rec','fin_desp')});
+  const rair=add(ebitda,rf); L.push({label:'(=) RESULTADO ANTES DO IRPJ E CSLL',vals:rair,cls:'res',dr:S_('receita','deducoes','csv','custo_out','desp_op','fin_rec','fin_desp')});
   const ir=st('ir'); L.push({label:'(-) IRPJ E CSLL',vals:ir,cls:'tot',dr:S_('ir')}); sec('ir');
-  const rl=add(rair,ir,-1); L.push({label:'(=) RESULTADO OPERACIONAL LÍQUIDO APÓS IMPOSTOS',vals:rl,cls:'res',dr:S_('receita','perdas','deducoes','csv','desp_op','fin_rec','fin_desp','ir')});
+  const rl=add(rair,ir,-1); L.push({label:'(=) RESULTADO OPERACIONAL LÍQUIDO APÓS IMPOSTOS',vals:rl,cls:'res',dr:S_('receita','deducoes','csv','custo_out','desp_op','fin_rec','fin_desp','ir')});
   const nop=st('nao_op'); L.push({label:'(-) ENTRADAS E SAÍDAS NÃO OPERACIONAIS',vals:nop,cls:'tot',dr:S_('nao_op')}); sec('nao_op');
-  const rnl=add(rl,nop,-1); L.push({label:'(=) RESULTADO NÃO OPERACIONAL LÍQUIDO',vals:rnl,cls:'res',dr:S_('receita','perdas','deducoes','csv','desp_op','fin_rec','fin_desp','ir','nao_op')});
+  const rnl=add(rl,nop,-1); L.push({label:'(=) LUCRO LÍQUIDO DO EXERCÍCIO',vals:rnl,cls:'res',dr:S_('receita','deducoes','csv','custo_out','desp_op','fin_rec','fin_desp','ir','nao_op')});
   const dist=st('distrib'); L.push({label:'(-) DISTRIBUIÇÃO DOS RESULTADOS',vals:dist,cls:'tot',dr:S_('distrib')}); sec('distrib');
-  const ll=add(rnl,dist,-1); L.push({label:'(=) LUCRO LÍQUIDO DO EXERCÍCIO APÓS A DISTR. LUCROS',vals:ll,cls:'res',dr:S_('receita','perdas','deducoes','csv','desp_op','fin_rec','fin_desp','ir','nao_op','distrib')});
+  const ll=add(rnl,dist,-1); L.push({label:'(=) LUCRO LÍQUIDO APÓS A DISTRIBUIÇÃO DE LUCROS',vals:ll,cls:'res',dr:S_('receita','deducoes','csv','custo_out','desp_op','fin_rec','fin_desp','ir','nao_op','distrib')});
   const prov=st('prov'); L.push({label:'TOTAL DAS PROVISÕES',vals:prov,cls:'tot',dr:S_('prov')}); sec('prov');
-  return {L, base:rec, painel:{rec:add(recOp,fr), ll:rnl}};
+  return {L, base:rec, painel:{rec:add(rec,fr), ll:rnl}};
 }
 function itensDRE(dr, ano, m0, m1, reg){
   const ids=dr.contas?new Set(dr.contas):null, secs=dr.secoes?new Set(dr.secoes):null, exc=new Set(dr.exc||[]), out=[];
@@ -2298,7 +2314,7 @@ function vDRE(){
   const dCel=(r,idx,m,v,neg)=> (r.dr && v)? `<td class="v dr ${neg?'neg':''}" data-act="drill" data-i="${idx}" data-m="${m}" title="Ver lançamentos">${fmoney(v)}</td>` : `<td class="v ${neg?'neg':''}">${v?fmoney(v):'–'}</td>`;
   const linhas=L.map((r,idx)=>{
     if(r.cls==='acc' && !aberto(r.pai)) return '';
-    const temFilhos=r.cls==='grp' && r.gid && r.gid!=='_perdas';
+    const temFilhos=r.cls==='grp' && r.gid;
     const lbl=temFilhos?`<button class="tg" data-act="dreTg" data-g="${r.gid}" aria-expanded="${!!aberto(r.gid)}">${esc(r.label)}</button>`:esc(r.label);
     const tot=soma(r.vals);
     const cel=MS.map(i=>{ const v=r.vals[i]; let c;
@@ -3235,7 +3251,7 @@ REL_EXP.rel_formas=()=>{ const ano=F.formasAno; const M={};
    Mesma classificação do Plano de contas usada no Dashboard e no Ponto de equilíbrio. Colunas por mês; acima de 12 meses, por trimestre ou ano. */
 const RD_BASES={competencia:{t:'Competência', s:'por competência', l:l=>l.competencia}, vencimento:{t:'Vencimento', s:'por vencimento', l:l=>l.vencimento},
   pagamento:{t:'Pagamento', s:'por data de pagamento, pelo valor pago', l:l=>l.status==='pago'&&l.pagamento?l.pagamento.data:''}};
-const RD_Q=[{k:'custovar', t:'Custos variáveis (insumos)', cor:'#5b6b7d'},{k:'custoout', t:'Custos variáveis (outros custos)', cor:'#3f9c8f'},{k:'imposto', t:'Impostos sobre a venda', cor:'#8a5a9e'},{k:'custofixo', t:'Custos fixos', cor:'#3b7ea1'},{k:'cmo', t:'Mão de obra (CMO)', cor:'#6d8f3c'}].concat(QUADS);
+const RD_Q=[{k:'custovar', t:'Custos variáveis (insumos)', cor:'#5b6b7d'},{k:'custoout', t:'Custos variáveis (outros custos)', cor:'#3f9c8f'},{k:'imposto', t:'Deduções da receita (impostos e perdas)', cor:'#8a5a9e'},{k:'custofixo', t:'Custos fixos', cor:'#3b7ea1'},{k:'cmo', t:'Mão de obra (CMO)', cor:'#6d8f3c'}].concat(QUADS);
 const RD_SIT={todos:'Todas', pago:'Pagas', aberto:'Em aberto'};
 /* Abre nos 3 últimos meses fechados */
 F.rd={de:ymAdd(hoje().slice(0,7),-3)+'-01', ate:fimMes(ymAdd(hoje().slice(0,7),-1)+'-01'), base:'competencia', status:'todos', cls:RD_Q.map(q=>q.k), exp:{}, tudo:true, det:false}; let RD_CACHE=null;
@@ -3318,26 +3334,26 @@ REL_EXP.rel_despesas=()=>{ const D=rdDados(), f=D.f, fat=D.comRec&&D.rt, linhas=
     filtros:['Período: '+rdPerTxt(),'Data considerada: '+D.B.t.toLowerCase(),'Situação: '+(f.base==='pagamento'?'pagas':RD_SIT[f.status].toLowerCase()),'Grupos: '+D.grupos.map(g=>g.q.t.replace('Despesas ','')).join(', '),...(D.parcial?['Mês atual em aberto']:[])], cols, linhas}; };
 
 /* ======================= CLASSIFICAÇÃO DE CUSTOS E PONTO DE EQUILÍBRIO ======================= */
-const CLASSES={custovar:'Custo variável (insumos)', custoout:'Custo variável (outros custos)', custofixo:'Custo fixo', cmo:'CMO (mão de obra)', fixa:'Despesa fixa', fixavar:'Despesa fixa-variável', variavel:'Despesa variável', imposto:'Impostos sobre a venda'};
-const CLASSE_CURTA={custovar:'Custo var. insumos', custoout:'Custo var. outros', custofixo:'Custo fixo', fixa:'Desp. fixa', fixavar:'Desp. fixa-variável', variavel:'Desp. variável', cmo:'CMO', imposto:'Imposto', financeira:'Financeira', '':'Fora do PE'};
+const CLASSES={custovar:'Custo variável (insumos)', custoout:'Custo variável (outros custos)', custofixo:'Custo fixo', cmo:'CMO (mão de obra)', fixa:'Despesa fixa', fixavar:'Despesa fixa-variável', variavel:'Despesa variável', imposto:'Dedução da receita (impostos e perdas)'};
+const CLASSE_CURTA={custovar:'Custo var. insumos', custoout:'Custo var. outros', custofixo:'Custo fixo', fixa:'Desp. fixa', fixavar:'Desp. fixa-variável', variavel:'Desp. variável', cmo:'CMO', imposto:'Dedução', financeira:'Financeira', '':'Fora do PE'};
 /* V = reduz a margem de contribuição; F = fica depois dela e soma no ponto de equilíbrio */
 const ehCV=k=>k==='custovar'||k==='custoout';
 const TRAT_PADRAO={custovar:'V', custoout:'V', imposto:'V', custofixo:'F', cmo:'F', fixa:'F', fixavar:'F', variavel:'F'};
 function classePadrao(g){ if(!g) return ''; const n=norm(g.nome);
-  if(g.secao==='perdas') return 'custovar';
-  if(g.secao==='deducoes') return /IMPOST|TAXAS$/.test(n)&&!/FINANC|ANTECIP/.test(n)?'imposto':'custoout';
+  if(g.secao==='deducoes') return 'imposto';
+  if(g.secao==='custo_out') return 'custoout';
   if(g.secao==='csv') return /MAO DE OBRA/.test(n)?'cmo':'custovar';
   if(g.secao==='desp_op') return /MAO DE OBRA/.test(n)?'variavel':'fixa';
   if(g.secao==='fin_desp'||g.secao==='ir') return 'variavel';
   return ''; }
-/* A posição na DRE manda: antes da margem (perdas, deduções, CSV) só há custos e impostos sobre a venda; depois dela, só despesas. */
-const ANTES_MC=['perdas','deducoes','csv'];
+/* A posição na DRE manda: antes da margem só há deduções da receita (impostos e perdas) e custos (CSV e outros); depois dela, só despesas. */
+const ANTES_MC=['deducoes','csv','custo_out'];
 function classeDe(c,g){ const k=c && c.classe!==undefined ? c.classe : classePadrao(g); if(!k||!g) return k;
-  if(ANTES_MC.includes(g.secao)) return {variavel:g.secao==='deducoes'?'custoout':'custovar', financeira:'custoout', fixa:'custofixo', fixavar:'custofixo'}[k]||k;
+  if(ANTES_MC.includes(g.secao)) { const p={deducoes:'imposto', custo_out:'custoout'}[g.secao]; if(p) return ['fixa','fixavar','custofixo'].includes(k)?'custofixo':k==='cmo'?k:p; return {variavel:'custovar', financeira:'custoout', fixa:'custofixo', fixavar:'custofixo'}[k]||k; }
   return {custovar:'variavel', custoout:'variavel', imposto:'variavel', financeira:'variavel', custofixo:'fixa'}[k]||k; }
 /* Fixa-variável vale só para despesas operacionais (aluguel, água, luz, telefone, contador); custos não usam */
 /* Custos (CSV e perdas) usam só classes de custo; despesas operacionais, as três de despesa */
-const classesPara=g=>{ if(!g) return Object.keys(CLASSES); if(g.secao==='csv'||g.secao==='perdas') return ['custovar','custoout','custofixo','cmo']; if(g.secao==='deducoes') return ['custovar','custoout','custofixo','imposto']; return ['fixa','fixavar','variavel']; };
+const classesPara=g=>{ if(!g) return Object.keys(CLASSES); if(g.secao==='csv') return ['custovar','custoout','custofixo','cmo']; if(g.secao==='deducoes') return ['imposto']; if(g.secao==='custo_out') return ['custoout','custofixo']; return ['fixa','fixavar','variavel']; };
 const classeOptions=(sel,g)=>classesPara(g).concat(sel&&CLASSES[sel]&&!classesPara(g).includes(sel)?[sel]:[]).map(k=>`<option value="${k}"${sel===k?' selected':''}>${CLASSES[k]}</option>`).join('')+`<option value=""${!sel?' selected':''}>Fora do ponto de equilíbrio</option>`;
 const tratPE=()=>TRAT_PADRAO;
 /* Custeio por setor e orçamentos: a despesa variável continua como % da venda, para não mudar os preços */
@@ -3350,7 +3366,7 @@ function pedirConta(titulo, g, c, ok){
   const comCl=SECOES[g.secao].nat==='P', cl=c?classeDe(c,g):classePadrao(g);
   abrirModal(titulo, `<div class="f"><label for="nNome">Nome da conta</label><input id="nNome" value="${esc(c?c.nome:'')}"></div>
     ${comCl?`<div class="f"><label for="nClasse">Classificação (para o ponto de equilíbrio)</label><select id="nClasse">${classeOptions(cl,g)}</select></div>
-    <p class="note" style="margin:0">${g.secao==='csv'||g.secao==='perdas' ? 'Custo variável (insumos): acompanha os serviços feitos (tintas, catalisador, massa, lixas, peças). Custo variável (outros custos): gasto que nasce do serviço vendido e não é material. Terceirizados e horas extras ficam em despesas. Custo fixo: custo de produção que não muda com o volume. CMO: mão de obra dos serviços.' : g.secao==='desp_op' ? 'Despesa fixa: valor praticamente igual todo mês (aluguel, contador, sistemas). Fixa-variável: existe todo mês, mas o valor oscila com o uso (água, luz, telefone, combustível). Variável: oscila de um mês para outro sem acompanhar as vendas (manutenção, horas extras, imobilizado). As três ficam depois da margem de contribuição.' : g.secao==='deducoes' ? 'Fica antes da margem de contribuição. Custo variável (outros custos): nasce da venda (taxas de cartão, antecipação de boletos, frete de peças, motoboy). Custo variável (insumos): material usado no serviço. Custo fixo: não muda com a venda. Impostos: incidem sobre o faturamento (Simples, ISS, PIS, COFINS).' : 'Fica depois da margem de contribuição e soma no ponto de equilíbrio.'}</p>`:''}`,
+    <p class="note" style="margin:0">${g.secao==='csv' ? 'Custo variável (insumos): acompanha os serviços feitos (tintas, catalisador, massa, lixas, peças). Custo variável (outros custos): gasto que nasce do serviço vendido e não é material. Terceirizados e horas extras ficam em despesas. Custo fixo: custo de produção que não muda com o volume. CMO: mão de obra dos serviços.' : g.secao==='desp_op' ? 'Despesa fixa: valor praticamente igual todo mês (aluguel, contador, sistemas). Fixa-variável: existe todo mês, mas o valor oscila com o uso (água, luz, telefone, combustível). Variável: oscila de um mês para outro sem acompanhar as vendas (manutenção, horas extras, imobilizado). As três ficam depois da margem de contribuição.' : g.secao==='deducoes' ? 'Reduz a receita bruta: impostos sobre o faturamento (Simples, ISS, PIS, COFINS, ICMS) e perdas de produtos.' : g.secao==='custo_out' ? 'Fica antes da margem de contribuição. Custo variável (outros custos): nasce da venda (taxas de cartão, antecipação de boletos, frete de peças, motoboy). Custo fixo: não muda com a venda.' : 'Fica depois da margem de contribuição e soma no ponto de equilíbrio.'}</p>`:''}`,
     `<span></span><div class="row"><button class="btn" data-m="fechar">Cancelar</button><button class="btn primary" data-m="ok">Salvar</button></div>`,
     { ok:()=>{ const n=mv('nNome').trim(); if(!n){ toast('Informe o nome.'); return; } ok(n, comCl?mv('nClasse'):undefined); salvarDoc('plano'); fecharModal(); toast('Plano de contas atualizado'); } }, true); }
 
@@ -3390,7 +3406,7 @@ function vPE(){
     <tr style="background:var(--surface-2)"><td class="cell-main">(+) Faturamento</td><td class="r"><b>${brl(R.rec)}</b></td><td class="r">100,0%</td></tr>
     ${(()=>{ const ck=vks.filter(ehCV), dk=vks.filter(k=>!ehCV(k)), sm=ks=>ks.reduce((a,k)=>a+R.cl[k].tot,0);
       const blk=(t,ks)=>ks.length&&sm(ks)?`<tr style="background:var(--surface-2)"><td class="cell-main">${t}</td><td class="r"><b>${brl(sm(ks))}</b></td><td class="r">${pct(R.rec?sm(ks)/R.rec:0)}</td></tr>${ks.map(lin).join('')}`:'';
-      return blk('(−) Custos variáveis',ck)+blk('(−) Impostos sobre a venda',dk); })()}
+      return blk('(−) Custos variáveis',ck)+blk('(−) Deduções da receita',dk); })()}
     <tr style="background:var(--accent-soft)"><td class="cell-main">(=) Margem de contribuição</td><td class="r"><b>${brl(R.mc)}</b></td><td class="r"><b>${pct(R.mcp)}</b></td></tr>
     <tr style="background:var(--surface-2)"><td class="cell-main">(−) Custos fixos e despesas</td><td class="r"><b>${brl(R.cf)}</b></td><td class="r">${pct(R.rec?R.cf/R.rec:0)}</td></tr>
     ${fks.map(lin).join('')}
@@ -3431,7 +3447,7 @@ function peMensal(ano, m0, m1, R){
     linha('tot','(+) Faturamento',x=>v(x.rec),v(R.rec),v(R.rec/nMed)),
     ...(()=>{ const ck=vks.filter(ehCV), dk=vks.filter(k=>!ehCV(k)), sm=(x,ks)=>ks.reduce((a,k)=>a+x.cl[k].tot,0);
       return [ck.length?linha('tot','(−) Custos variáveis',x=>v(sm(x,ck)),v(sm(R,ck)),v(sm(R,ck)/nMed)):'', ...ck.map(sub),
-        linha('tot','(−) Impostos sobre a venda',x=>v(sm(x,dk)),v(sm(R,dk)),v(sm(R,dk)/nMed)), ...dk.map(sub)]; })(),
+        linha('tot','(−) Deduções da receita',x=>v(sm(x,dk)),v(sm(R,dk)),v(sm(R,dk)/nMed)), ...dk.map(sub)]; })(),
     linha('res','(=) Margem de contribuição',x=>v(x.mc,x.mc<0),v(R.mc,R.mc<0),v(R.mc/nMed,R.mc<0)),
     linha('info','Margem de contribuição %',x=>`<td class="p">${pct(x.mcp)}</td>`,`<td class="p">${pct(R.mcp)}</td>`,'<td class="p"></td>'),
     linha('tot','(−) Custos fixos e despesas',x=>v(x.cf),v(R.cf),v(R.cf/nMed)), ...fks.map(sub),
@@ -3502,7 +3518,7 @@ REL_EXP.pe=()=>{ const ano=F.peAno, [m0,m1]=faixa(F.peP), R=calcPE(ano,m0,m1), T
   const bloco=(rot,tot,ks)=>{ linhas.push({v:[rot,tot,p(tot)], estilo:'grupo'}); ks.forEach(k=>{ if(!R.cl[k].tot) return; linhas.push({v:[CLASSES[k],R.cl[k].tot,p(R.cl[k].tot)], nivel:1}); R.cl[k].contas.sort((a,b)=>b.v-a.v).forEach(x=>linhas.push({v:[x.nome,x.v,p(x.v)], estilo:'det', nivel:2})); }); };
   linhas.push({v:['(+) Faturamento',R.rec,1], estilo:'grupo'});
   { const vk=Object.keys(CLASSES).filter(k=>T[k]==='V'), ck=vk.filter(ehCV), dk=vk.filter(k=>!ehCV(k)), sm=ks=>ks.reduce((a,k)=>a+R.cl[k].tot,0);
-    if(ck.length) bloco('(−) Custos variáveis',sm(ck),ck); bloco('(−) Impostos sobre a venda',sm(dk),dk); }
+    if(ck.length) bloco('(−) Custos variáveis',sm(ck),ck); bloco('(−) Deduções da receita',sm(dk),dk); }
   linhas.push({v:['(=) Margem de contribuição',R.mc,mc1(R.mcp)], estilo:'secao'});
   bloco('(−) Custos fixos e despesas',R.cf,Object.keys(CLASSES).filter(k=>T[k]==='F'));
   linhas.push({v:['(=) Resultado operacional',R.res,p(R.res)], estilo:'secao'});
@@ -3719,7 +3735,7 @@ function fixosRef(){ const C=cuCfg(), N=Math.min(3,Math.max(1,Math.round(+C.mese
   for(let tent=0; tent<12 && meses.length<N; tent++){ if(m<0){ m=11; y--; }
     const V=valoresPorConta(y,'comp'); let tot=0; const linha={};
     ORDEM.filter(sc=>SECOES[sc].nat==='P').forEach(sc=>gruposDe(sc).forEach(g=>g.contas.forEach(c=>{ const k=classeDe(c,g); if(!k || T[k]!=='F') return; const v=(V[c.id]||[])[m]||0; if(v){ linha[c.id]={v, nome:c.nome, grupo:g.nome, classe:k}; tot+=v; } })));
-    let rec=0, ded=0; gruposDe('receita').forEach(g=>g.contas.forEach(c=>rec+=(V[c.id]||[])[m]||0)); gruposDe('deducoes').forEach(g=>g.contas.forEach(c=>ded+=(V[c.id]||[])[m]||0));
+    let rec=0, ded=0; gruposDe('receita').forEach(g=>g.contas.forEach(c=>rec+=(V[c.id]||[])[m]||0)); ['deducoes','custo_out'].flatMap(gruposDe).forEach(g=>g.contas.forEach(c=>ded+=(V[c.id]||[])[m]||0));
     if(tot>0){ meses.push({y,m,tot,rec,ded}); Object.entries(linha).forEach(([id,x])=>{ const o=porConta[id]=porConta[id]||{id, nome:x.nome, grupo:x.grupo, classe:x.classe, soma:0}; o.soma+=x.v; }); }
     m--; }
   const n=meses.length||1, contas=Object.values(porConta).map(o=>Object.assign(o,{media:o.soma/n})).sort((a,b)=>b.media-a.media);
@@ -3866,7 +3882,7 @@ function oq2Ref(){ const chave=S.lancamentos.length+'|'+idxV+'|'+JSON.stringify(
   meses.forEach(({y,m},mi)=>{ const V=valoresPorConta(y,'comp');
     ORDEM.filter(sc=>SECOES[sc].nat==='P' && sc!=='distrib' && sc!=='prov').forEach(sc=>gruposDe(sc).forEach(g=>g.contas.forEach(c=>{ const v=(V[c.id]||[])[m]||0; if(!v) return; const k=classeDe(c,g); if(!k) return;
       if(T[k]==='F'){ if(k==='cmo'||/PESSOAL/.test(norm(g.nome))){ pes+=v; put('pes',g,c,mi,v); } else { fixo+=v; put('fixo',g,c,mi,v); } }
-      else if((!ehCV(k)&&!g.exCsv)||g.secao==='deducoes'){ dv+=v; put('var',g,c,mi,v); } })));
+      else if((!ehCV(k)&&!g.exCsv)||g.secao==='deducoes'||g.secao==='custo_out'){ dv+=v; put('var',g,c,mi,v); } })));
     gruposDe('receita').forEach(g=>g.contas.forEach(c=>rec+=(V[c.id]||[])[m]||0)); });
   _oq2Ref={n, rotulo:F0.rotulo, meses, det:Object.values(det), rec, fixoMes:n?fixo/n:0, pesMes:n?pes/n:0, varP:rec>0?dv/rec:0}; _oq2RefV=chave; return _oq2Ref; }
 /* Composição dos valores automáticos do orçamento do Dionatan, conta por conta */
@@ -4363,7 +4379,7 @@ function odCompHTML(O,c){ const R=fixosRef(), H=OD_SET.reduce((a,s)=>a+(+((O.set
   rows+=lin('Preço ao cliente', brl(c.total), OD_SET.concat([OD_PEC]).filter(s=>c[s.k].preco).map(s=>esc(s.nome)+' '+brl(c[s.k].preco)).join(' · '));
   rows+=lin(`<b>Margem (preço − custo)</b>`, `<b class="${c.margem<0?'neg-t':''}">${brl(c.margem)}</b>${c.total>0?`<span class="cell-sub" style="margin-left:6px">${pct(c.mp)}</span>`:''}`, 'antes de impostos e taxas sobre a venda', 'tot');
   const imp=c.total*R.imp, liq=c.margem-imp;
-  rows+=lin(`(−) Impostos e taxas sobre a venda`, brl(imp)+(c.total>0?`<span class="cell-sub" style="margin-left:6px">${pct(R.imp)}</span>`:''), R.impInformado?'percentual informado no Custeio':R.imp>0?`média das deduções da receita (impostos, taxas) dos meses de referência: ${pct(R.imp)} do faturamento`:'sem deduções lançadas nos meses de referência: informe o % no Custeio');
+  rows+=lin(`(−) Impostos e taxas sobre a venda`, brl(imp)+(c.total>0?`<span class="cell-sub" style="margin-left:6px">${pct(R.imp)}</span>`:''), R.impInformado?'percentual informado no Custeio':R.imp>0?`média das deduções da receita e dos outros custos variáveis (impostos, taxas, frete) dos meses de referência: ${pct(R.imp)} do faturamento`:'sem deduções lançadas nos meses de referência: informe o % no Custeio');
   rows+=lin(`<b>(=) Margem líquida do orçamento</b>`, `<b class="${liq<0?'neg-t':'pos-t'}">${brl(liq)}</b>${c.total>0?`<span class="cell-sub" style="margin-left:6px">${pct(liq/c.total)}</span>`:''}`, 'o que sobra de lucro depois de pagar materiais, estrutura, impostos e taxas', 'tot liq');
   const base=R.inf?'custo fixo informado no Custeio':R.meses.length?`média de ${R.meses.length===1?'1 mês':R.meses.length+' meses'} fechados (${esc(R.rotulo)}), regime de competência: ${brl(R.total)}/mês`:'sem meses fechados com custo fixo lançado';
   return `<div class="tscroll"><table class="t od-comp-t"><tbody>${rows}</tbody></table></div>
@@ -4388,7 +4404,7 @@ function odCmpHTML(O,c){ if(!(c.custo>0)) return '<p class="note">Lance materiai
   const trav=O.status==='aprovado';
   const btn=ok&&!trav&&Math.abs(B.preco-A.preco)>=0.01?`<button type="button" class="btn sm" data-act="odAplicaAlvo" style="margin-top:8px">Usar o preço por impostos + lucro (${brl(B.preco)}) neste orçamento</button>`:'';
   return `<div class="tscroll"><table class="t od-comp-t"><thead><tr><th></th><th class="r">Pelo multiplicador (atual)</th><th class="r">Por impostos + lucro</th><th class="r">Diferença</th></tr></thead><tbody>${rows}</tbody></table></div>${aviso}${btn}
-    <p class="note" style="margin:6px 0 0">Preço por impostos + lucro = custo ÷ (1 − impostos ${pct(K.imp)} − lucro ${pct(K.luc)})${ok?` = ${brl(c.custo)} ÷ ${pct(K.d)}`:''}. Impostos: ${K.R.impInformado?'% informado no Custeio':'média das deduções da receita dos meses de referência (para fixar um %, use Custeio › Preço)'}. O lucro desejado é guardado neste orçamento; o padrão vem do Custeio.</p>`; }
+    <p class="note" style="margin:6px 0 0">Preço por impostos + lucro = custo ÷ (1 − impostos ${pct(K.imp)} − lucro ${pct(K.luc)})${ok?` = ${brl(c.custo)} ÷ ${pct(K.d)}`:''}. Impostos: ${K.R.impInformado?'% informado no Custeio':'média das deduções da receita e dos outros custos variáveis dos meses de referência (para fixar um %, use Custeio › Preço)'}. O lucro desejado é guardado neste orçamento; o padrão vem do Custeio.</p>`; }
 ACT.odAplicaAlvo=()=>{ const O=F.odEd; if(!O||O.status==='aprovado') return; const c=odCalc(O), K=odCmpCalc(O,c); if(!isFinite(K.B.preco)||!(c.custo>0)) return;
   const cs=c.custo-c.pec.custo, m=cs>0?(K.B.preco-c.pec.preco)/cs:K.B.preco/c.custo; OD_SET.forEach(s=>{ const x=O.setores[s.k]; if(x){ x.mult=Math.round(m*10000)/10000; x.preco=0; } });
   render(); toast('Multiplicador de '+fnum(m,2)+'× aplicado a todos os setores'); };
@@ -4752,7 +4768,7 @@ async function fazerBackup(){
 function aplicarBackup(d){
   if(!d || !Array.isArray(d.lancamentos)) throw new Error('inv'); let novos=0, atual=0;
   COLS.forEach(col=>{ const map=new Map(S[col].map(o=>[o.id,o])); (d[col]||[]).forEach(o=>{ if(!o||!o.id) return; const l=map.get(o.id); if(!l){ map.set(o.id,o); if(col==='lancamentos') novos++; } else if((o.atualizadoEm||'')>(l.atualizadoEm||'')){ map.set(o.id,o); if(col==='lancamentos') atual++; } }); S[col]=[...map.values()]; salvarCol(col); });
-  if(d.cfg){ const z=S.cfg.zerado; S.cfg=normCfg(d.cfg); delete S.cfg.senha; if(z) S.cfg.zerado=z; else delete S.cfg.zerado; salvarDoc('geral'); } if(d.plano&&Array.isArray(d.plano.grupos)){ S.plano=d.plano; salvarDoc('plano'); } if(d.bancos){ S.bancos=d.bancos; salvarDoc('bancos'); } if(d.formas&&Array.isArray(d.formas.itens)){ S.formas=d.formas; salvarDoc('formas'); }  if(d.ajustes){ S.ajustes=d.ajustes; salvarDoc('ajustes'); } if(typeof d.logo==='string'){ S.logo=d.logo; salvarDoc('logo'); }
+  if(d.cfg){ const z=S.cfg.zerado; S.cfg=normCfg(d.cfg); delete S.cfg.senha; if(z) S.cfg.zerado=z; else delete S.cfg.zerado; salvarDoc('geral'); } if(d.plano&&Array.isArray(d.plano.grupos)){ S.plano=d.plano; idxV++; migrarPlano(); salvarDoc('plano'); } if(d.bancos){ S.bancos=d.bancos; salvarDoc('bancos'); } if(d.formas&&Array.isArray(d.formas.itens)){ S.formas=d.formas; salvarDoc('formas'); }  if(d.ajustes){ S.ajustes=d.ajustes; salvarDoc('ajustes'); } if(typeof d.logo==='string'){ S.logo=d.logo; salvarDoc('logo'); }
   marca(); return {novos,atual};
 }
 ACT.backup=fazerBackup; $('#btnBackup').addEventListener('click',fazerBackup);
