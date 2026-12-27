@@ -563,6 +563,7 @@ select.p27-in{font-family:inherit;text-align:left}
         <button data-go="rel_pagar">Contas a pagar</button>
         <button data-go="rel_receber">Contas a receber</button>
         <button data-go="rel_formas">Formas de recebimento</button>
+        <button data-go="rel_despesas">Despesas por grupo</button>
       </nav>
       <div class="nav-sec">Cadastros</div>
       <nav class="nav">
@@ -860,7 +861,7 @@ function csv(linhas){ return '﻿'+linhas.map(r=>r.map(v=>{ v=typeof v==='number
 
 /* ---------- Usuários e permissões ---------- */
 const MODS=[['painel','Dashboard',['painel'],'Geral'],['orcamentos','Orçamentos',['orcamentos'],'Comercial'],
-  ['pagar','Contas a pagar',['pagar'],'Financeiro'],['receber','Contas a receber',['receber'],'Financeiro'],['fluxo','Fluxo de caixa',['fluxo'],'Financeiro'],['pe','Ponto de equilíbrio, fixas × variáveis e planejamento',['pe','fixvar','plan27'],'Financeiro'],['custeio','Custeio por setor',['custeio'],'Financeiro'],['dre','DRE',['dre'],'Financeiro'],
+  ['pagar','Contas a pagar',['pagar'],'Financeiro'],['receber','Contas a receber',['receber'],'Financeiro'],['fluxo','Fluxo de caixa',['fluxo'],'Financeiro'],['pe','Ponto de equilíbrio, fixas × variáveis, despesas por grupo e planejamento',['pe','fixvar','plan27','rel_despesas'],'Financeiro'],['custeio','Custeio por setor',['custeio'],'Financeiro'],['dre','DRE',['dre'],'Financeiro'],
   ['rel_pagar','Contas a pagar',['rel_pagar','rel_itens','rel_categoria','rel_fornecedor'],'Relatórios'],['rel_receber','Contas a receber',['rel_receber'],'Relatórios'],['rel_formas','Formas de recebimento',['rel_formas'],'Relatórios'],
   ['fornecedores','Fornecedores',['fornecedores'],'Cadastros'],['clientes','Clientes',['clientes'],'Cadastros'],['insumos','Insumos (itens)',['insumos'],'Cadastros'],['bancos','Contas bancárias',['bancos'],'Cadastros'],
   ['formas','Formas de pagamento/recebimento',['formas'],'Cadastros'],['plano','Plano de contas e categorias',['cat_insumos','cat_op','cat_nop','plano'],'Cadastros'],
@@ -899,7 +900,7 @@ function sairSistema(msg){ try{ if(msg) sessionStorage.setItem('truckcar.erp.msg
 const VIEWS={
   painel:{t:'Dashboard',r:vPainel}, orcamentos:{t:'Orçamentos',r:vOrcModulo}, pagar:{t:'Contas a pagar',r:()=>vLanc('P')}, receber:{t:'Contas a receber',r:()=>vLanc('R')},
   fluxo:{t:'Fluxo de caixa',r:vFluxo}, dre:{t:'DRE',r:vDRE}, insumos:{t:'Insumos',r:vInsumos}, rel_itens:{t:'Compras por item',r:vRelItens},
-  rel_categoria:{t:'Compras por categoria',r:vRelCategoria}, fixvar:{t:'Despesas fixas × variáveis',r:vFixVar}, rel_pagar:{t:'Relatório de contas a pagar',r:()=>vRelLanc('P')}, rel_receber:{t:'Relatório de contas a receber',r:()=>vRelLanc('R')}, rel_fornecedor:{t:'Compras por fornecedor',r:vRelFornecedor}, rel_formas:{t:'Formas de recebimento',r:vRelFormas}, pe:{t:'Ponto de equilíbrio',r:vPE}, plan27:{t:'Planejamento 2027',r:vPlan27}, custeio:{t:'Custeio por setor',r:vCusteio},
+  rel_categoria:{t:'Compras por categoria',r:vRelCategoria}, fixvar:{t:'Despesas fixas × variáveis',r:vFixVar}, rel_pagar:{t:'Relatório de contas a pagar',r:()=>vRelLanc('P')}, rel_receber:{t:'Relatório de contas a receber',r:()=>vRelLanc('R')}, rel_fornecedor:{t:'Compras por fornecedor',r:vRelFornecedor}, rel_formas:{t:'Formas de recebimento',r:vRelFormas}, rel_despesas:{t:'Despesas por grupo',r:vRelDespesas}, pe:{t:'Ponto de equilíbrio',r:vPE}, plan27:{t:'Planejamento 2027',r:vPlan27}, custeio:{t:'Custeio por setor',r:vCusteio},
   fornecedores:{t:'Fornecedores',r:()=>vPessoas('fornecedores')}, clientes:{t:'Clientes',r:()=>vPessoas('clientes')}, bancos:{t:'Contas bancárias',r:vBancos}, formas:{t:'Formas de pagamento/recebimento',r:vFormas},
   cat_insumos:{t:'Categorias de insumos',r:()=>vPlano('insumos')}, cat_op:{t:'Despesas operacionais',r:()=>vPlano('op')}, cat_nop:{t:'Despesas não operacionais',r:()=>vPlano('nop')}, plano:{t:'Plano de contas',r:()=>vPlano('todos')},
   config:{t:'Configurações',r:vConfig}, usuarios:{t:'Usuários e permissões',r:vUsuarios}
@@ -3004,6 +3005,93 @@ REL_EXP.rel_formas=()=>{ const ano=F.formasAno; const M={};
   return {titulo:'Formas de recebimento', arquivo:`Formas_de_recebimento_${ano}`, filtros:['Ano '+ano,'Valores recebidos (contas a receber baixadas), pela data do recebimento'], paisagem:true,
     cols:[{t:'Forma'},...MES3.map(m=>({t:m,tipo:'moeda'})),{t:'Total',tipo:'moeda'},{t:'%',tipo:'pct',w:13}], linhas}; };
 
+
+/* ======================= RELATÓRIO: DESPESAS POR GRUPO (fixas, fixas-variáveis e variáveis) =======================
+   Mesma classificação do Plano de contas usada no Dashboard e no Ponto de equilíbrio. Colunas por mês; acima de 12 meses, por trimestre ou ano. */
+const RD_BASES={competencia:{t:'Competência', s:'por competência', l:l=>l.competencia}, vencimento:{t:'Vencimento', s:'por vencimento', l:l=>l.vencimento},
+  pagamento:{t:'Pagamento', s:'por data de pagamento, pelo valor pago', l:l=>l.status==='pago'&&l.pagamento?l.pagamento.data:''}};
+const RD_SIT={todos:'Todas', pago:'Pagas', aberto:'Em aberto'};
+const rdPreset=k=>{ const m=hoje().slice(0,7), ini=n=>ymAdd(m,n)+'-01', fim=n=>fimMes(ymAdd(m,n)+'-01');
+  return k==='m3'?[ini(-3),fim(-1)]:k==='m6'?[ini(-6),fim(-1)]:k==='m12'?[ini(-12),fim(-1)]:[m.slice(0,4)+'-01-01',m.slice(0,4)+'-12-31']; };
+const RD_PER=[['m3','3 meses fechados'],['m6','6 meses fechados'],['m12','12 meses fechados'],['ano','Este ano']];
+F.rd={de:rdPreset('m3')[0], ate:rdPreset('m3')[1], base:'competencia', status:'todos', cls:QUADS.map(q=>q.k), exp:{}, tudo:true, det:false}; let RD_CACHE=null;
+function rdDados(){
+  const f=F.rd, B=RD_BASES[f.base], pag=f.base==='pagamento', comRec=pag||f.status==='todos', bruto=[], rec=[], fora={};
+  ativos().forEach(l=>{ const d=B.l(l); if(!d || (f.de&&d<f.de) || (f.ate&&d>f.ate)) return;
+    if(!pag && ((f.status==='pago'&&l.status!=='pago') || (f.status==='aberto'&&l.status==='pago'))) return;
+    const k=pag&&l.valor?l.pagamento.valor/l.valor:1;
+    partes(l).forEach(p=>{ const x=IDX()[p.contaId], v=(+p.valor||0)*k; if(!v) return; const it={l, x, valor:v, contaId:p.contaId, data:d};
+      if(l.tipo==='R'){ if(x && x.secao==='receita') rec.push(it); return; }
+      const c=x?classeDe(x.c,x.g):'?'; if(QUADS.some(q=>q.k===c)){ if(f.cls.includes(c)) bruto.push(Object.assign(it,{cls:c})); }
+      else { const n=!x?'Sem categoria':x.secao==='distrib'?SECOES.distrib.nome:c?CLASSES[c]:'Fora do ponto de equilíbrio'; fora[n]=(fora[n]||0)+v; } }); });
+  const yms=bruto.map(i=>i.data.slice(0,7)).sort(), M=[]; if(yms.length) for(let y=yms[0]; y<=yms[yms.length-1]; y=ymAdd(y,1)) M.push(y);
+  const un=M.length<=12?'mes':M.length<=36?'tri':'ano', tri=y=>Math.floor((+y.slice(5,7)-1)/3)+1;
+  const kc=y=>un==='mes'?y:un==='tri'?y.slice(0,4)+'-T'+tri(y):y.slice(0,4), cols=[...new Set(M.map(kc))], ix=Object.fromEntries(cols.map((c,i)=>[c,i]));
+  const outroAno=new Set(M.map(y=>y.slice(0,4))).size>1, rot=c=>un==='mes'?MES3[+c.slice(5)-1]+(outroAno?'/'+c.slice(2,4):''):un==='tri'?c.slice(6)+'º tri/'+c.slice(2,4):c;
+  const Z=()=>cols.map(()=>0), soma=a=>a.reduce((s,v)=>s+v,0), vals=its=>{ const v=Z(); its.forEach(i=>{ const j=ix[kc(i.data.slice(0,7))]; if(j!==undefined) v[j]+=i.valor; }); return v; };
+  const grupos=QUADS.filter(q=>f.cls.includes(q.k)).map(q=>{ const its=bruto.filter(i=>i.cls===q.k), pc={}; its.forEach(i=>(pc[i.contaId]=pc[i.contaId]||[]).push(i));
+    const contas=Object.keys(pc).map(id=>({id, nome:pc[id][0].x.c.nome, grupo:pc[id][0].x.g.nome, itens:pc[id].sort((a,b)=>a.data.localeCompare(b.data)), vals:vals(pc[id])})).map(c=>Object.assign(c,{tot:soma(c.vals)})).sort((a,b)=>b.tot-a.tot);
+    const v=vals(its); return {q, contas, itens:its, vals:v, tot:soma(v)}; });
+  const total=vals(bruto), tot=soma(total), rv=vals(rec), rt=soma(rec.map(i=>i.valor)), mes=hoje().slice(0,7);
+  const nMed=Math.max(1,M.filter(y=>yms.includes(y)).length);
+  /* Variação: último mês fechado contra o mês anterior a ele (o mês corrente ainda está incompleto) */
+  let jv=-1; if(un==='mes') cols.forEach((c,j)=>{ if(j>0 && c<mes) jv=j; });
+  const vr=a=>jv>0&&a[jv-1]?a[jv]/a[jv-1]-1:null;
+  return {f, B, cols, rot, un, ix, kc, grupos, itens:bruto, total, tot, rec, rv, rt, comRec, nMed, jv, vr, fora, M, tVar:jv>0?rot(cols[jv])+' × '+rot(cols[jv-1]):'', parcial:cols.includes(mes)};
+}
+const rdPerTxt=()=>{ const f=F.rd; return f.de&&f.ate?dataBR(f.de)+' a '+dataBR(f.ate):f.de?'a partir de '+dataBR(f.de):f.ate?'até '+dataBR(f.ate):'todas as datas'; };
+const rdSinal=v=>v===null?'':(v>0?'+':'')+pct(v);
+const rdCor=v=>v===null||Math.abs(v)<.0005?'':` style="color:var(--${v>0?'neg':'pos'})"`;
+function vRelDespesas(){
+  const D=RD_CACHE=rdDados(), f=D.f, pag=f.base==='pagamento', pr=RD_PER.find(([k])=>{ const p=rdPreset(k); return p[0]===f.de&&p[1]===f.ate; });
+  const chip=(act,v,t,on)=>`<button type="button" data-act="${act}" data-v="${v}" aria-pressed="${!!on}">${t}</button>`;
+  const cel=(g,c,j,v)=>v?`<td class="v dr" data-act="rdDrill" data-g="${g}" data-c="${c}" data-m="${j}" title="Ver lançamentos">${fmoney(v)}</td>`:'<td class="v">–</td>';
+  const fim=(g,c,v,tot,rec)=>`${cel(g,c,'T',tot)}<td class="p">${D.tot&&tot?pct(tot/D.tot):''}</td>${D.comRec&&D.rt?`<td class="p">${pct(tot/D.rt)}</td>`:''}<td class="v">${tot?fmoney(tot/D.nMed):'–'}</td>${D.jv>0?`<td class="p"${rdCor(D.vr(v))}>${rdSinal(D.vr(v))}</td>`:''}`;
+  const linha=(cls,lbl,g,c,v,tot)=>`<tr class="${cls}"><td>${lbl}</td>${v.map((x,j)=>cel(g,c,j,x)).join('')}${fim(g,c,v,tot)}</tr>`;
+  const corpo=D.grupos.map(g=>{ const k=g.q.k, ab=f.exp[k]===undefined?f.tudo:f.exp[k];
+    return linha('tot',`<button class="tg" data-act="rdTg" data-g="${k}" aria-expanded="${!!ab}">${g.q.t}</button>`,k,'',g.vals,g.tot)+(ab?g.contas.map(c=>linha('acc',`${esc(c.nome)}<div class="cell-sub" style="font-size:11px">${esc(c.grupo)}</div>`,k,c.id,c.vals,c.tot)).join(''):''); }).join('');
+  const nc=4+(D.jv>0?1:0), rod=D.comRec&&D.rt?`<tr class="info"><td>Faturamento ${pag?'recebido':''}</td>${D.rv.map(v=>`<td class="v">${v?fmoney(v):'–'}</td>`).join('')}<td class="v">${fmoney(D.rt)}</td>${'<td></td>'.repeat(nc-1)}</tr>
+    <tr class="info"><td>Despesas sobre o faturamento</td>${D.rv.map((v,j)=>`<td class="p">${v?pct(D.total[j]/v):'–'}</td>`).join('')}<td class="p">${pct(D.tot/D.rt)}</td>${'<td></td>'.repeat(nc-1)}</tr>`:'';
+  const fr=Object.keys(D.fora).sort((a,b)=>D.fora[b]-D.fora[a]), cg=q=>q.k==='fixavar'?'#c98a1b':q.cor;
+  return `<div class="card" style="padding:12px 16px"><div class="row" style="align-items:flex-end">
+      <div class="f"><label>Data considerada</label><div class="chips" role="group" aria-label="Data considerada">${Object.keys(RD_BASES).map(k=>chip('rdBase',k,RD_BASES[k].t,f.base===k)).join('')}</div></div>
+      <div class="f" style="flex:0 1 160px"><label for="rdDe">De</label><input id="rdDe" type="date" value="${f.de}" data-chg="rd" data-k="de"></div>
+      <div class="f" style="flex:0 1 160px"><label for="rdAte">Até</label><input id="rdAte" type="date" value="${f.ate}" data-chg="rd" data-k="ate"></div>
+      <div class="f"><label>Atalhos</label><div class="chips" role="group" aria-label="Atalhos de período">${RD_PER.map(([k,t])=>chip('rdPer',k,t,pr&&pr[0]===k)).join('')}</div></div></div>
+    <div class="row" style="align-items:flex-end;margin-top:10px">
+      <div class="f"><label>Grupos</label><div class="chips" role="group" aria-label="Grupos de despesas">${QUADS.map(q=>chip('rdCls',q.k,q.t.replace('Despesas ','').replace(/^./,c=>c.toUpperCase()),f.cls.includes(q.k))).join('')}</div></div>
+      ${pag?'':`<div class="f" style="flex:0 1 150px"><label for="rdSt">Situação</label><select id="rdSt" data-chg="rd" data-k="status">${Object.keys(RD_SIT).map(k=>`<option value="${k}"${f.status===k?' selected':''}>${RD_SIT[k]}</option>`).join('')}</select></div>`}
+      <div style="margin-left:auto;display:flex;gap:10px;align-items:center;flex-wrap:wrap"><button class="btn sm" type="button" data-act="rdTudo">${f.tudo?'Recolher contas':'Abrir todas as contas'}</button>
+        <label class="check" style="min-height:34px;font-size:13px" title="Incluir na impressão, no PDF e no Excel cada lançamento abaixo da sua conta"><input type="checkbox" data-chg="rdDet"${f.det?' checked':''}> Detalhar lançamentos</label>${botoesExp('rel_despesas')}</div></div></div>
+  ${!D.itens.length?`<div class="card">${vazio('Nenhuma despesa neste filtro','Mude o período, a data considerada ou os grupos. Entram aqui as contas a pagar classificadas como despesa fixa, fixa-variável ou variável no Plano de contas.')}</div>`:`
+  <div class="tiles"><div class="tile"><small>Total das despesas</small><b>${brl(D.tot)}</b><span>${D.comRec&&D.rt?pct(D.tot/D.rt)+' do faturamento · ':''}média ${brl(D.tot/D.nMed)}/mês</span></div>
+    ${D.grupos.map(g=>`<div class="tile" style="border-left:4px solid ${cg(g.q)}"><small>${g.q.t.replace('Despesas ','')}</small><b>${brl(g.tot)}</b><span>${pct(g.tot/(D.tot||1))} do total${D.vr(g.vals)===null?'':` · ${D.tVar}: <span${rdCor(D.vr(g.vals))}>${rdSinal(D.vr(g.vals))}</span>`}</span></div>`).join('')}</div>
+  ${D.cols.length>1?`<div class="card"><div class="card-h"><h2>Evolução por grupo</h2><div class="legend">${D.grupos.map(g=>`<span><i style="background:${cg(g.q)}"></i>${g.q.t}</span>`).join('')}</div></div>${graficoLinhas(D.grupos.map(g=>({n:g.q.t,v:g.vals,c:cg(g.q)})), D.cols.map(D.rot), D.cols.map(()=>null), D.cols.map(()=>true)).replace(/aria-label="[^"]*"/,'aria-label="Despesas por grupo em cada período"')}</div>`:''}
+  <div class="card" style="padding:0"><div class="tscroll" style="max-height:72vh;overflow:auto"><table class="dre"><thead><tr><th>Grupo / conta</th>${D.cols.map(c=>`<th>${D.rot(c)}</th>`).join('')}<th>Total</th><th>% total</th>${D.comRec&&D.rt?'<th>% fatur.</th>':''}<th>Média/mês</th>${D.jv>0?`<th>${D.tVar}</th>`:''}</tr></thead>
+    <tbody>${corpo}${linha('res','TOTAL DAS DESPESAS','','',D.total,D.tot)}${rod}</tbody></table></div></div>`}
+  <p class="note">Contas a pagar ${D.B.s}, sem as canceladas. O grupo de cada conta é a classificação do <b>Plano de contas</b>; se uma conta estiver no grupo errado, corrija lá e o relatório acompanha. Toque em qualquer valor para ver os lançamentos.${D.parcial?' O mês atual ainda está aberto e pode ter contas por lançar.':''} A média/mês considera ${D.nMed} ${D.nMed===1?'mês':'meses'} com despesas no período.${D.jv>0?` <b>${D.tVar}</b> mostra quanto a despesa subiu ou caiu no último mês fechado.`:''}${fr.length?` Ficam fora destes grupos, no mesmo filtro: ${fr.map(n=>esc(n)+' '+brl(D.fora[n])).join(', ')}.`:''}</p>`;
+}
+CHG.rd=el=>{ F.rd[el.dataset.k]=el.value; render(); }; CHG.rdDet=el=>{ F.rd.det=el.checked; };
+ACT.rdBase=el=>{ F.rd.base=el.dataset.v; render(); };
+ACT.rdPer=el=>{ [F.rd.de,F.rd.ate]=rdPreset(el.dataset.v); render(); };
+ACT.rdCls=el=>{ const v=el.dataset.v, c=F.rd.cls; const n=c.includes(v)?c.filter(x=>x!==v):c.concat(v); if(!n.length){ toast('Deixe pelo menos um grupo marcado.'); return; } F.rd.cls=n; render(); };
+ACT.rdTg=el=>{ const f=F.rd, k=el.dataset.g; f.exp[k]=!(f.exp[k]===undefined?f.tudo:f.exp[k]); render(); };
+ACT.rdTudo=()=>{ F.rd.tudo=!F.rd.tudo; F.rd.exp={}; render(); };
+ACT.rdDrill=el=>{ const D=RD_CACHE; if(!D) return; const {g,c,m}=el.dataset;
+  const its=D.itens.filter(i=>(!g||i.cls===g)&&(!c||i.contaId===c)&&(m==='T'||D.ix[D.kc(i.data.slice(0,7))]===+m)).map(i=>({l:i.l, valor:i.valor, contaId:i.contaId, data:i.data}));
+  abrirDetalhe(c?nomeConta(c):g?QUADS.find(q=>q.k===g).t:'Total das despesas', its, `Despesas por grupo · ${m==='T'?rdPerTxt():D.rot(D.cols[+m])} · ${D.B.s}`); };
+REL_EXP.rel_despesas=()=>{ const D=rdDados(), f=D.f, fat=D.comRec&&D.rt, linhas=[], dv=v=>v||'', r2=v=>Math.round(v*100)/100;
+  const lg=D.cols.length>7; /* muitos meses: sem as colunas de % e sem o nome do grupo do plano, para os valores não quebrarem no A4 */
+  const cols=[{t:'Grupo / conta'},...D.cols.map(c=>({t:D.rot(c),tipo:'moeda',w:lg?16:undefined})),{t:'Total',tipo:'moeda',w:lg?18:undefined}]; if(!lg) cols.push({t:'% total',tipo:'pct',w:14}); if(fat&&!lg) cols.push({t:'% fatur.',tipo:'pct',w:14}); cols.push({t:lg?'Média':'Média/mês',tipo:'moeda',w:lg?17:undefined}); if(D.jv>0) cols.push({t:D.tVar,tipo:'pct',w:18});
+  const pr=(n,v,tot,o)=>{ const x=[n,...v.map(a=>dv(r2(a))),r2(tot)]; if(!lg) x.push(D.tot?tot/D.tot:''); if(fat&&!lg) x.push(tot/D.rt); x.push(r2(tot/D.nMed)); if(D.jv>0) x.push(D.vr(v)===null?'':D.vr(v)); linhas.push(Object.assign({v:x},o)); };
+  const vz=n=>Array(n).fill('');
+  if(D.itens.length){ D.grupos.forEach(g=>{ pr(g.q.t,g.vals,g.tot,{estilo:'secao'}); const ab=f.det||(f.exp[g.q.k]===undefined?f.tudo:f.exp[g.q.k]);
+      if(ab) g.contas.forEach(c=>{ pr(lg?c.nome:c.nome+' ('+c.grupo+')',c.vals,c.tot,{nivel:1,estilo:f.det?'grupo':''});
+        if(f.det) c.itens.forEach(i=>{ const v=vz(cols.length); v[0]=dataBR(i.data)+'  '+[nomePessoa(i.l),i.l.descricao,i.l.documento].filter(Boolean).join(' · ')+(i.l.status==='pago'?'':' · '+ST_NOME.P[stL(i.l)].toLowerCase()); v[1+D.ix[D.kc(i.data.slice(0,7))]]=r2(i.valor); linhas.push({v, estilo:'det', nivel:2}); }); }); });
+    pr('Total das despesas',D.total,D.tot,{estilo:'total'});
+    if(fat) linhas.push({v:['Faturamento',...D.rv.map(a=>dv(r2(a))),r2(D.rt),...vz(cols.length-D.cols.length-2)], estilo:'grupo'}); }
+  return {titulo:'Despesas por grupo', arquivo:`Despesas_por_grupo_${f.base}_${f.de||'inicio'}_a_${f.ate||'fim'}`, paisagem:cols.length>6,
+    filtros:['Período: '+rdPerTxt(),'Data considerada: '+D.B.t.toLowerCase(),'Situação: '+(f.base==='pagamento'?'pagas':RD_SIT[f.status].toLowerCase()),'Grupos: '+D.grupos.map(g=>g.q.t.replace('Despesas ','')).join(', '),...(D.parcial?['Mês atual em aberto']:[])], cols, linhas}; };
 
 /* ======================= CLASSIFICAÇÃO DE CUSTOS E PONTO DE EQUILÍBRIO ======================= */
 const CLASSES={custovar:'Custo variável', custofixo:'Custo fixo', cmo:'CMO (mão de obra)', fixa:'Despesa fixa', fixavar:'Despesa fixa-variável', variavel:'Despesa variável', imposto:'Impostos', financeira:'Despesas financeiras'};
