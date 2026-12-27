@@ -1370,7 +1370,20 @@ ACT.p27Det=el=>{ if(!P27_M) return; const {M,EST}=P27_M, bs=el.dataset.b.split('
   abrirDetalhe(el.dataset.t.replace(/^\([−=]\)\s*/,'')+' · '+(el.dataset.ym==='base'?'base':ymLbl(el.dataset.ym)), itens, 'Planejamento 2027 · '+per+' · por competência'+(est?` · inclui variação de estoque do DRE de ${brl(est)}, que não aparece na lista`:'')); };
 ACT.p27Cresc=el=>{ P27.cresc=+el.dataset.v; p27Salvar(); render(); };
 ACT.p27Rampa=el=>{ P27.rampa=el.dataset.v; p27Salvar(); render(); };
-ACT.p27Print=()=>{ try{ window.print(); }catch(e){ toast('Não foi possível abrir a impressão.'); } };
+/* Impressão do Planejamento: A4 deitado, só o conteúdo do módulo, com as tabelas inteiras. O estilo só existe enquanto a janela de impressão está aberta. */
+const P27_PRINT=`@media print{@page{size:A4 landscape;margin:9mm}
+  html,body{background:#fff!important} *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .side,.topbar,.scrim,.banner,.toast,#view>.bar,.p27-ver{display:none!important}
+  .app{display:block;min-height:0} #view{display:block;padding:0;zoom:.68} #view>.card{margin:0 0 14px}
+  .tscroll{overflow:visible} .p27-m{font-size:11.5px!important} .p27-m th,.p27-m td{padding:7px 4px!important}
+  .p27-g2{grid-template-columns:1fr 1fr} .tiles{grid-template-columns:repeat(3,1fr)} .tile b{overflow:visible}
+  .tile,.p27-box,.p27-ft,tr,svg{break-inside:avoid} .card-h{break-after:avoid} thead{display:table-header-group}
+  #view>.card:nth-of-type(n+3){break-before:page} }`;
+ACT.p27Print=()=>{ const st=document.createElement('style'); st.textContent=P27_PRINT; document.head.appendChild(st);
+  const raiz=document.documentElement, tema=raiz.getAttribute('data-theme'); raiz.setAttribute('data-theme','light');
+  const fim=()=>{ st.remove(); if(tema===null) raiz.removeAttribute('data-theme'); else raiz.setAttribute('data-theme',tema); };
+  window.addEventListener('afterprint',fim,{once:true});
+  try{ window.print(); }catch(e){ window.removeEventListener('afterprint',fim); fim(); toast('Não foi possível abrir a impressão.'); } };
 CHG.p27=el=>{ const k=el.dataset.k, n=parseNum(el.value); if(k.includes('.')){ const [o,c]=k.split('.'); P27[o][c]=n; } else P27[k]=n; p27Salvar(); render(); };
 
 /* ---------- Dashboard: despesas por categoria (fixas, fixas-variáveis, variáveis) ---------- */
