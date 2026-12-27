@@ -665,6 +665,9 @@ const fmoney=n=>(n||0).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFr
 const fmoneyIn=n=>n?fmoney(n):'';
 const fnum=(n,d=3)=>(n||n===0)?Number(n).toLocaleString('pt-BR',{maximumFractionDigits:d}):'';
 const pct=n=>isFinite(n)&&n!==null?(n*100).toLocaleString('pt-BR',{minimumFractionDigits:1,maximumFractionDigits:1})+'%':'—';
+/* Ponto de equilíbrio: usa a margem de contribuição % com 1 casa, a mesma que aparece na tela, para a conta fechar na calculadora */
+const mc1=p=>Math.round((+p||0)*1000)/1000;
+const pontoEq=(gastos,mcp)=>mc1(mcp)>0?gastos/mc1(mcp):null;
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const dataBR=iso=>iso?iso.slice(0,10).split('-').reverse().join('/'):'';
 const MESES=['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
@@ -1383,7 +1386,7 @@ function p27Base(M){
   P27_FIX.forEach(f=>b.fix[f.k]=s(m=>m.fix[f.k]||0));
   ['cv','co','dv',...P27_FIX.map(f=>f.k)].forEach(g=>{ const o={}; ms.forEach(ym=>Object.entries(M[ym].contas[g]||{}).forEach(([k,v])=>o[k]=(o[k]||0)+v/n)); b.contas[g]=Object.entries(o).sort((a,c)=>c[1]-a[1]); });
   b.cvP=b.rec?b.cv/b.rec:0; b.coP=b.rec?b.co/b.rec:0; b.dvP=b.rec?b.dv/b.rec:0; b.cf=P27_FIX.reduce((a,f)=>a+b.fix[f.k],0);
-  b.mc=b.rec-b.cv-b.co-b.dv; b.mcP=b.rec?b.mc/b.rec:0; b.res=b.mc-b.cf; b.pe=b.mcP>0?b.cf/b.mcP:null;
+  b.mc=b.rec-b.cv-b.co-b.dv; b.mcP=b.rec?b.mc/b.rec:0; b.res=b.mc-b.cf; b.pe=pontoEq(b.cf,b.mcP);
   return b;
 }
 function p27Projetar(B){
@@ -1393,11 +1396,11 @@ function p27Projetar(B){
     const rec=B.rec*f, cv=rec*cvP, co=rec*coP, dv=rec*dvP, mc=rec-cv-co-dv, fx={};
     P27_FIX.forEach(x=>fx[x.k]=B.fix[x.k]*((m+1)>=(P27.reajMes[x.k]||1)?1+(+P27.reaj[x.k]||0)/100:1));
     const novas=(m+1)>=(P27.novasMes||1)?(+P27.novas||0):0, cf=P27_FIX.reduce((a,x)=>a+fx[x.k],0)+novas, res=mc-cf, mcP=rec?mc/rec:0;
-    out.push({m, rec, cv, co, dv, mc, mcP, fx, novas, cf, res, pe:mcP>0?cf/mcP:null});
+    out.push({m, rec, cv, co, dv, mc, mcP, fx, novas, cf, res, pe:pontoEq(cf,mcP)});
   }
   const sum=k=>out.reduce((a,x)=>a+x[k],0), t={rec:sum('rec'), cv:sum('cv'), co:sum('co'), dv:sum('dv'), mc:sum('mc'), cf:sum('cf'), res:sum('res'), novas:sum('novas'), fx:{}};
   P27_FIX.forEach(x=>t.fx[x.k]=out.reduce((a,o)=>a+o.fx[x.k],0));
-  t.mcP=t.rec?t.mc/t.rec:0; t.pe=t.mcP>0?t.cf/t.mcP:null; t.ms=t.pe!==null&&t.rec?(t.rec-t.pe)/t.rec:null;
+  t.mcP=t.rec?t.mc/t.rec:0; t.pe=pontoEq(t.cf,t.mcP); t.ms=t.pe!==null&&t.rec?(t.rec-t.pe)/t.rec:null;
   return {out, t, cvP, coP, dvP};
 }
 function p27Grafico(R){
@@ -1435,8 +1438,8 @@ function vPlan27(){
   const row=(lbl,f,st,pf,bk)=>`<tr${st?` style="${st}"`:''}><td class="cell-main">${lbl}</td>${meses.map(ym=>cel(f(M[ym]),M[ym],pf,bk&&ym,[lbl,bk])).join('')}${cel(f(bm),bm,pf,bk&&'base',[lbl,bk],true)}</tr>`;
   const FB=P27_FIX.map(f=>f.k).join(',');
   /* Ponto de equilíbrio de cada mês: fixos ÷ margem de contribuição %, a mesma conta do módulo Ponto de equilíbrio */
-  const peM=m=>{ const mc=mcM(m); return m.rec>0&&mc>0?cfM(m)/(mc/m.rec):null; };
-  const pcel=(m,cls)=>{ const v=peM(m); return `<td class="r${cls}" title="${v===null?'Margem de contribuição zero ou negativa: não há ponto de equilíbrio':'Custos fixos e despesas ÷ margem de contribuição %'}">${v===null?'Não atinge':bb(v)}</td>`; };
+  const peM=m=>{ const mc=mcM(m); return m.rec>0?pontoEq(cfM(m),mc/m.rec):null; };
+  const pcel=(m,cls)=>{ const v=peM(m); return `<td class="r${cls}" title="${v===null?'Margem de contribuição zero ou negativa: não há ponto de equilíbrio':'Custos fixos e despesas ÷ margem de contribuição % (com 1 casa decimal)'}">${v===null?'Não atinge':bb(v)}</td>`; };
   const rowPE=`<tr><td class="cell-main">Ponto de equilíbrio</td>${meses.map(ym=>pcel(M[ym],P27.sel.includes(ym)?'':' p27-off')).join('')}${pcel(bm,' p27-base')}</tr>`;
   const HL='background:var(--surface-2)', MC='background:var(--accent-soft)', RS='background:#eef2f6';
   const s1=`<div class="card"><div class="card-h"><h2>1 · Onde estamos · números reais</h2><span class="hint">Por competência, mesma base do DRE e do Ponto de equilíbrio</span></div>
@@ -1447,7 +1450,7 @@ function vPlan27(){
       ${row('(=) Resultado operacional',m=>mcM(m)-cfM(m),RS,true,'rec,cv,co,dv,'+FB)}
     </tbody></table></div>
     <p class="note">Ficam fora: receitas financeiras, parcelamentos e outras contas não operacionais, distribuição de lucros, provisões e contas "fora do ponto de equilíbrio". O resultado aqui é o <b>operacional</b>. As compras de imobilizado entram conforme a classificação no Plano de contas, como no módulo Ponto de equilíbrio.</p></div>`;
-  const lucro=(()=>{ const cfm=t.cf/12, mcp=R.out[11].mcP; if(!(mcp>0)) return '<p class="note">Margem de contribuição zero ou negativa: ajuste os percentuais variáveis.</p>';
+  const lucro=(()=>{ const cfm=t.cf/12, mcp=mc1(R.out[11].mcP); if(!(mcp>0)) return '<p class="note">Margem de contribuição zero ou negativa: ajuste os percentuais variáveis.</p>';
     const nec=(cfm+(+P27.lucroMeta||0))/mcp, g=B.rec?nec/B.rec-1:0;
     return `<p style="margin:10px 0 0">Faturamento necessário: <b class="p27-big">${bb(nec)}</b>/mês</p><p class="note">= (custos fixos e despesas médios de 2027 ${bb(cfm)} + lucro ${bb(+P27.lucroMeta||0)}) ÷ margem de contribuição ${pct(mcp)}. É <b>${g>=0?p27Num(g*100,1)+'% acima':p27Num(-g*100,1)+'% abaixo'}</b> da média atual de vendas. O lucro de ${bb(+P27.lucroMeta||0)} representa <b>${pct(nec?(+P27.lucroMeta||0)/nec:0)}</b> desse faturamento.</p>`; })();
   const s2=`<div class="card"><div class="card-h"><h2>2 · Premissas para 2027</h2><span class="hint">Altere os campos: a projeção se atualiza na hora</span></div>
@@ -3352,7 +3355,7 @@ function calcPE(ano, m0, m1, trat){
     if(!k){ fora+=v; foraContas.push({nome:g.nome+' › '+c.nome, v}); return; } cl[k].tot+=v; cl[k].contas.push({nome:g.nome+' › '+c.nome, v, id:c.id}); })));
   const estoque=aj('ei')-aj('ef'); if(estoque){ cl.custovar.tot+=estoque; cl.custovar.contas.push({nome:'Variação de estoque (estoque inicial − final, do DRE)', v:estoque}); }
   let cv=0, cf=0; Object.keys(CLASSES).forEach(k=>{ if(T[k]==='V') cv+=cl[k].tot; else cf+=cl[k].tot; });
-  const mc=rec-cv, mcp=rec?mc/rec:0, pe=mcp>0?cf/mcp:null, n=m1-m0+1;
+  const mc=rec-cv, mcp=rec?mc/rec:0, pe=pontoEq(cf,mcp), n=m1-m0+1;
   const meses=[]; for(let i=m0;i<=m1;i++) if(ativos().some(l=>l.competencia&&l.competencia.startsWith(ano+'-'+pad(i+1)))) meses.push(i);
   return {rec, cl, T, cv, cf, mc, mcp, pe, ms:pe!==null&&rec?(rec-pe)/rec:null, res:mc-cf, fora, foraContas, n, nMov:Math.max(1,meses.length)};
 }
@@ -3428,7 +3431,7 @@ function peMensal(ano, m0, m1, R){
     linha('info','Margem de segurança',msP,msP(R),'<td class="p"></td>')
   ].join('');
   return `<div class="card" style="padding:0"><div class="tscroll" style="max-height:72vh;overflow:auto"><table class="dre pem"><thead><tr><th>Ponto de equilíbrio mês a mês · ${esc(rotuloPer(F.peP,ano))}</th>${cols}<th>Total</th><th>Média/mês</th></tr></thead><tbody>${linhas}</tbody></table></div></div>
-  <p class="note">Cada mês tem o seu próprio ponto de equilíbrio: custos fixos e despesas do mês (fixas, fixas-variáveis e variáveis) ÷ margem de contribuição % do mês. ${comMov?`Em <b>${acima} de ${comMov}</b> ${comMov===1?'mês':'meses'} com movimento o faturamento ficou acima do ponto.`:''} Toque no nome do mês para abrir só ele, ou num valor de despesa para ver as contas. A coluna Total usa a soma do período, e a Média/mês considera ${nMed} ${nMed===1?'mês':'meses'} com lançamentos.</p>
+  <p class="note">Cada mês tem o seu próprio ponto de equilíbrio: custos fixos e despesas do mês (fixas, fixas-variáveis e variáveis) ÷ margem de contribuição % do mês, com 1 casa decimal. ${comMov?`Em <b>${acima} de ${comMov}</b> ${comMov===1?'mês':'meses'} com movimento o faturamento ficou acima do ponto.`:''} Toque no nome do mês para abrir só ele, ou num valor de despesa para ver as contas. A coluna Total usa a soma do período, e a Média/mês considera ${nMed} ${nMed===1?'mês':'meses'} com lançamentos.</p>
   ${graficoPEM(MS,M,mov)}`;
 }
 /* Barras do faturamento de cada mês, com a marca do ponto de equilíbrio daquele mês */
@@ -3484,16 +3487,16 @@ function graficoPE(R){
 /* Exportação do ponto de equilíbrio */
 REL_EXP.pe=()=>{ const ano=F.peAno, [m0,m1]=faixa(F.peP), R=calcPE(ano,m0,m1), T=R.T; const linhas=[];
   if(m1>m0 && F.peVis==='mensal' && (R.rec||R.cv||R.cf)) return expTela({sel:'table.pem', titulo:'Ponto de equilíbrio mês a mês', arquivo:'Ponto_de_equilibrio_mes_a_mes_'+rotuloPer(F.peP,ano).replace(/[º\/ ]+/g,'_'), paisagem:true,
-    filtros:['Período: '+rotuloPer(F.peP,ano),'Por competência (mesma base do DRE)','Ponto do mês = custos fixos e despesas do mês ÷ margem de contribuição % do mês']}); if(!R.rec&&!R.cv&&!R.cf) return {titulo:'Ponto de equilíbrio', cols:[], linhas:[]};
+    filtros:['Período: '+rotuloPer(F.peP,ano),'Por competência (mesma base do DRE)','Ponto do mês = custos fixos e despesas do mês ÷ margem de contribuição % do mês, com 1 casa decimal']}); if(!R.rec&&!R.cv&&!R.cf) return {titulo:'Ponto de equilíbrio', cols:[], linhas:[]};
   const p=v=>R.rec?v/R.rec:0;
   const bloco=(rot,tot,ks)=>{ linhas.push({v:[rot,tot,p(tot)], estilo:'grupo'}); ks.forEach(k=>{ if(!R.cl[k].tot) return; linhas.push({v:[CLASSES[k],R.cl[k].tot,p(R.cl[k].tot)], nivel:1}); R.cl[k].contas.sort((a,b)=>b.v-a.v).forEach(x=>linhas.push({v:[x.nome,x.v,p(x.v)], estilo:'det', nivel:2})); }); };
   linhas.push({v:['(+) Faturamento',R.rec,1], estilo:'grupo'});
   { const vk=Object.keys(CLASSES).filter(k=>T[k]==='V'), ck=vk.filter(ehCV), dk=vk.filter(k=>!ehCV(k)), sm=ks=>ks.reduce((a,k)=>a+R.cl[k].tot,0);
     if(ck.length) bloco('(−) Custos variáveis',sm(ck),ck); bloco('(−) Impostos sobre a venda',sm(dk),dk); }
-  linhas.push({v:['(=) Margem de contribuição',R.mc,R.mcp], estilo:'secao'});
+  linhas.push({v:['(=) Margem de contribuição',R.mc,mc1(R.mcp)], estilo:'secao'});
   bloco('(−) Custos fixos e despesas',R.cf,Object.keys(CLASSES).filter(k=>T[k]==='F'));
   linhas.push({v:['(=) Resultado operacional',R.res,p(R.res)], estilo:'secao'});
-  linhas.push({v:['Ponto de equilíbrio (custos fixos e despesas ÷ margem de contribuição %)',R.pe===null?'Não atingível':R.pe,R.pe===null?'':p(R.pe)], estilo:'total'});
+  linhas.push({v:['Ponto de equilíbrio (custos fixos e despesas ÷ margem de contribuição % com 1 casa)',R.pe===null?'Não atingível':R.pe,R.pe===null?'':p(R.pe)], estilo:'total'});
   if(R.n>1 && R.pe!==null) linhas.push({v:['Ponto de equilíbrio mensal (média de '+R.nMov+' mês/meses com movimento)',R.pe/R.nMov,''], estilo:'grupo'});
   linhas.push({v:['Margem de segurança',R.ms===null?'':R.rec-R.pe,R.ms===null?'':R.ms], estilo:'grupo'});
   if(R.fora) linhas.push({v:['Fora do cálculo (parcelamentos, distribuição, provisões)',R.fora,''], estilo:'off'});
