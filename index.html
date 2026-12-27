@@ -494,7 +494,8 @@ td .pk-btn{gap:7px;padding:8px 9px}
 .hr-in{width:84px;text-align:right;padding:6px 8px;border:1px solid var(--line);border-radius:8px;font-family:var(--f-num);font-size:13px;background:var(--surface);color:var(--ink)}.hr-in:focus{outline:2px solid var(--accent);border-color:var(--accent)}
 .hr-sim{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:10px}.hr-sim>div{border:1px solid var(--line);border-radius:12px;padding:12px 14px}.hr-sim h4{margin:0 0 6px;font-size:14px}.hr-sim b{font-family:var(--f-num);font-weight:500}.hr-sim .hr-g{display:block;font-size:20px;margin:2px 0}.hr-sim p{margin:0;font-size:12.5px;color:var(--muted)}
 .hr-dif{margin-top:12px;font-size:13px;color:var(--muted)}.hr-dif summary{cursor:pointer;color:var(--accent);font-weight:600}.hr-dif p{margin:6px 0 0;max-width:92ch;line-height:1.5}
-@media (max-width:760px){.hr-conta{grid-template-columns:repeat(2,minmax(0,1fr))}.hr-conta b{font-size:19px}.hr-sim{grid-template-columns:1fr}.hr-ln{grid-template-columns:minmax(0,1fr) auto;gap:4px 10px}.hr-ln .hr-bs{grid-column:1/-1;grid-row:2}}
+.hr-tres{grid-template-columns:repeat(3,minmax(0,1fr))}.hr-ln2{grid-template-columns:64px minmax(0,1fr)}
+@media (max-width:760px){.hr-conta.hr-tres{grid-template-columns:1fr}.hr-conta{grid-template-columns:repeat(2,minmax(0,1fr))}.hr-conta b{font-size:19px}.hr-sim{grid-template-columns:1fr}.hr-ln{grid-template-columns:minmax(0,1fr) auto;gap:4px 10px}.hr-ln .hr-bs{grid-column:1/-1;grid-row:2}}
 .p27-base{background:#fff8e6!important}
 .p27-ver{all:unset;cursor:pointer;color:var(--accent);font-size:12px;margin-top:3px;display:inline-block}.p27-ver:hover{text-decoration:underline}
 .p27-off{opacity:.45}
@@ -1121,7 +1122,7 @@ ACT.eqDet=el=>{ if(!EQ_CACHE) return; const D=EQ_CACHE, i=+el.dataset.i, ym=D.ms
   else if(t==='folha') abrirDetalhe('Folha dos funcionários', folha, sub);
   else if(t==='enc') abrirDetalhe('Encargos e benefícios', D.encIts[i], sub);
   else abrirDetalhe('Custo total com pessoal', folha.concat(D.encIts[i]), sub); };
-function equipeSecao(){ const h=hoje().slice(0,7), INI=dadosIni(); let ref=F.eqRef||ymAdd(h,-1); if(ref<INI) ref=INI; const D=equipeDados(ref); EQ_CACHE=D; const ms=D.ms, HH=ms.map(horaHoras), HT=HH.map(x=>x.h), HF=HH.map(x=>Object.fromEntries(x.fs.map(f=>[f.k,f.dias*HR_DIA]))), ok=i=>ms[i]>=INI, IX=ms.map((_,i)=>i).filter(ok);
+function equipeSecao(){ const h=hoje().slice(0,7), INI=dadosIni(); let ref=F.eqRef||ymAdd(h,-1); if(ref<INI) ref=INI; const D=equipeDados(ref); EQ_CACHE=D; const ms=D.ms, HH=ms.map(horaHoras), HF=HH.map(x=>Object.fromEntries(x.fs.map(f=>[f.k,f.dias*HR_DIA]))), ok=i=>ms[i]>=INI, IX=ms.map((_,i)=>i).filter(ok);
   if(!D.fs.length && !D.enc.some(Boolean)) return `<div class="card"><div class="card-h"><h2>Equipe · custo por funcionário</h2></div><p class="note">Sem lançamentos no grupo Despesas com pessoal entre ${ymLbl(ms[0]<INI?INI:ms[0])} e ${ymLbl(ms[ms.length-1])}.</p></div>`;
   const parc=i=>D.cur&&i===3, cab=IX.map(i=>{ const x=ms[i]; return `<th class="r${parc(i)?' vil-cur':''}">${MES3[+x.slice(5)-1]}/${x.slice(2,4)}${parc(i)?' até agora':''}</th>`; }).join('');
   const rowsF=D.fs.map(f=>`<tr><td><div class="cell-main">${esc(f.nome)}</div><div class="cell-sub">${esc(Object.keys(f.contas).join(' · '))}</div></td>${IX.map(i=>{ const v=f.v[i]; return `<td class="r${parc(i)?' vil-cur':''}${v?' dr':''}"${v?` data-act="eqDet" data-f="${esc(f.k)}" data-i="${i}" title="Ver os lançamentos"`:''}>${v?`${fmoney(v)}<div class="cell-sub">${parc(i)||!HF[i][f.k]?'':brl(v/HF[i][f.k])+'/h · '}${pct(D.folha[i]?v/D.folha[i]:0)} da folha</div>`:'–'}</td>`; }).join('')}</tr>`).join('');
@@ -1138,7 +1139,7 @@ function equipeSecao(){ const h=hoje().slice(0,7), INI=dadosIni(); let ref=F.eqR
     ind('<b>Faturamento por funcionário</b>',i=>D.n[i]&&D.rec[i]?'<b>'+brl(D.rec[i]/D.n[i])+'</b>':'–'),
     ind('Custo médio por funcionário',i=>D.n[i]?brl(tot[i]/D.n[i]):'–'),
     ind('Faturamento ÷ custo com pessoal',i=>x(D.rec[i],tot[i]),'quantos reais entram para cada R$ 1 de pessoal'),
-    ind('Salários e encargos por hora trabalhada',i=>parc(i)?'<span class="cell-sub">mês aberto</span>':(tot[i]&&HT[i]?brl(tot[i]/HT[i]):'–'),'a parte da equipe no custo da hora, com as mesmas horas do quadro acima')
+    ind('Mão de obra da oficina por hora',i=>parc(i)?'<span class="cell-sub">mês aberto</span>':(HH[i].h&&HH[i].moR?brl(HH[i].moR/HH[i].h):'–'),'com extras e rescisões: o custo 2 do quadro acima')
   ].join('');
   const opts=[]; for(let i=1;i<=18;i++){ const y=ymAdd(h,-i+1); if(y<INI) break; opts.push(`<option value="${y}"${y===ref?' selected':''}>${ymLbl(y)}${i===1?' (mês atual, parcial)':''}</option>`); }
   const G=[0,1,2].filter(ok), fech=G.filter(i=>D.rec[i]||tot[i]);
@@ -1205,23 +1206,32 @@ function estrSecao(){ const h=hoje().slice(0,7), INI=dadosIni(); let ref=F.estrR
 CHG.estrRef=el=>{ F.estrRef=el.value; render(); };
 
 /* ===== Quanto custa a hora trabalhada (Dashboard e Planejamento 2027) =====
-   Custo da hora = tudo o que fica depois da margem (a mesma soma do ponto de equilíbrio) ÷ horas trabalhadas no mês.
-   Assim: margem por hora − custo da hora = EBITDA por hora.
-   Horas do mês: funcionários do quadro Equipe (nomes na folha do mês) × dias de cada um × 8,4 h (42 h de segunda a sexta), mais as horas extras informadas.
-   Dias de cada um: o digitado; senão, o que está escrito no lançamento ("5 dias trabalhados"); senão, os dias úteis do mês. Fica em S.ajustes[mês]: hEq {funcionário: dias}, hDias, hEx, hTot. */
+   Três custos por hora: 1) mão de obra básica da oficina (salários, encargos e benefícios) ÷ horas normais; 2) mão de obra realizada (mais horas extras, rescisões, 13º e férias) ÷ horas trabalhadas;
+   3) custo completo: tudo o que fica depois da margem (a mesma soma do ponto de equilíbrio, que já contém a mão de obra) ÷ horas trabalhadas. Margem por hora − custo completo = EBITDA por hora.
+   Só análise: não altera lançamentos, Custeio nem orçamentos.
+   Horas: dias de cada funcionário da oficina × 8,4 h (42 h de segunda a sexta), mais as horas extras informadas. Dias: o digitado; senão, o escrito no lançamento ("5 dias trabalhados"); senão, os dias úteis do mês.
+   Fica em S.ajustes[mês]: hEq {funcionário: dias}, hDias, hEx, hTot; e em S.cfg.equipe.fora {funcionário: 1} quem não é da oficina. */
 const HR_SEMANA=42, HR_DIA=HR_SEMANA/5, HR_TXT='8h24', HR_UTEIS={};
 /* Dias úteis do mês: segunda a sexta, sem os feriados nacionais (a Sexta-feira Santa vem da Páscoa). Carnaval, Corpus Christi e feriados locais não são descontados. */
 function diasUteis(ym){ if(HR_UTEIS[ym]) return HR_UTEIS[ym]; const y=+ym.slice(0,4), m=+ym.slice(5,7), fer=new Set(['01-01','04-21','05-01','09-07','10-12','11-02','11-15','11-20','12-25']);
   const a=y%19,b=Math.floor(y/100),c=y%100,d=Math.floor(b/4),e=b%4,f=Math.floor((b+8)/25),g=Math.floor((b-f+1)/3),h=(19*a+b-d-g+15)%30,i=Math.floor(c/4),k=c%4,l=(32+2*e+2*i-h-k)%7,n=Math.floor((a+11*h+22*l)/451),q=h+l-7*n+114;
   const sx=new Date(y,Math.floor(q/31)-1,q%31+1-2); fer.add(pad(sx.getMonth()+1)+'-'+pad(sx.getDate()));
   let t=0; for(let x=1, u=new Date(y,m,0).getDate(); x<=u; x++){ const s=new Date(y,m-1,x).getDay(); if(s&&s<6&&!fer.has(pad(m)+'-'+pad(x))) t++; } return HR_UTEIS[ym]=t; }
-const HR_CAMPOS={hDias:'Dias úteis do mês', hEx:'Horas extras feitas', hTot:'Total de horas do mês'}, HR_POUCO=1500;
+const HR_CAMPOS={hDias:'Dias úteis do mês', hEx:'Horas extras feitas', hTot:'Total de horas do mês'}, HR_POUCO=1500, HR_FORA={qnjcn57epqs0:1}; /* marketing: fora da mão de obra da oficina */
 F.hrIn=false; F.hrSim=10;
 const diasEscritos=its=>{ let d=null; its.forEach(x=>{ const m=/(\d+(?:[.,]\d+)?)\s*DIAS?\s+TRABALHAD/i.exec((x.l.descricao||'')+' '+(x.l.obs||'')); if(m) d=(d||0)+parseNum(m[1].replace('.',',')); }); return d; };
+const horaFora=k=>{ const f=(S.cfg.equipe||{}).fora||{}; return !!(f[k]!==undefined?f[k]:HR_FORA[k]); };
 function horaHoras(ym){ const a=S.ajustes[ym]||{}, eq=a.hEq||{}, n=v=>Math.max(0,parseNum(v)), tot=n(a.hTot), dm=n(a.hDias)||diasUteis(ym), D=equipeDados(ym);
-  const fs=D.fs.filter(f=>f.v[2]>0).map(f=>{ const esc_=diasEscritos(f.its[2]), dig=eq[f.k]!==undefined, pad_=esc_!==null?Math.min(esc_,dm):dm; return {k:f.k, nome:f.nome, v:f.v[2], esc:esc_, dig, pad:pad_, dias:dig?n(eq[f.k]):pad_, conf:!dig&&esc_===null&&f.v[2]<HR_POUCO}; });
+  const IX=IDX(), T=tratPE(), noPE=x=>{ const i=IX[x.contaId]; return i&&T[classeDe(i.c,i.g)]==='F'; };
+  const tipo=x=>{ const c=norm(IX[x.contaId].c.nome); return /HORAS? EXTRA/.test(c)?'ext':/RESCIS/.test(c+' '+norm((x.l.descricao||'')+' '+(x.l.obs||'')))?'resc':/13|DECIMO|FERIAS/.test(c)?'pont':'bas'; };
+  const mo={bas:0, enc:0, ext:0, resc:0, pont:0}; let exNota=0;
+  const todos=D.fs.filter(f=>f.v[2]>0), fs=todos.filter(f=>!horaFora(f.k)).map(f=>{ const esc_=diasEscritos(f.its[2]), dig=eq[f.k]!==undefined, pad_=esc_!==null?Math.min(esc_,dm):dm; let bas=0;
+    f.its[2].filter(noPE).forEach(x=>{ const k=tipo(x); mo[k]+=x.valor; if(k==='bas') bas+=x.valor; if(k==='ext') for(const m of ((x.l.descricao||'')+' '+(x.l.obs||'')).matchAll(/(\d+(?:,\d+)?)\s*h\s*\+/gi)) exNota+=parseNum(m[1]); });
+    return {k:f.k, nome:f.nome, v:f.v[2], bas, esc:esc_, dig, pad:pad_, dias:dig?n(eq[f.k]):pad_, conf:!dig&&esc_===null&&f.v[2]<HR_POUCO}; });
+  D.encIts[2].filter(noPE).forEach(x=>{ if(!horaFora(x.l.pessoaId||'')) mo.enc+=x.valor; });
+  const hNorm=fs.filter(f=>f.bas>0).reduce((s,f)=>s+f.dias,0)*HR_DIA, moB=mo.bas+mo.enc, moR=moB+mo.ext+mo.resc+mo.pont;
   const prem=!fs.length&&!tot, dias=fs.length?fs.reduce((s,f)=>s+f.dias,0):n(cuCfg().pes)*dm, ex=tot?0:n(a.hEx), h=tot||dias*HR_DIA+ex;
-  return {fs, n:fs.length, dm, dias, ex, tot, h, prem, pes:dm?(tot?tot/HR_DIA:dias)/dm:0}; }
+  return {fs, todos, n:fs.length, mo, moB, moR, hNorm, exNota, dm, dias, ex, tot, h, prem, pes:dm?(tot?tot/HR_DIA:dias)/dm:0}; }
 function horaMes(ym){ const ano=+ym.slice(0,4), m=+ym.slice(5,7)-1, R=calcPE(ano,m,m), H=horaHoras(ym), V=valoresPorConta(ano), T=tratPE(), cur=hoje().slice(0,7), INI=dadosIni(), ant=ymAdd(ym,-1);
   const grupos={}; let extras=0;
   const val=(id,x)=>{ const y=+x.slice(0,4); return ((y===ano?V:valoresPorConta(y))[id]||[])[+x.slice(5,7)-1]||0; };
@@ -1234,22 +1244,39 @@ function horaMes(ym){ const ano=+ym.slice(0,4), m=+ym.slice(5,7)-1, R=calcPE(ano
   else if(!R.rec){ st='incompleto'; motivo='sem faturamento lançado'; }
   else if(vAnt&&vFalta>=vAnt*0.1){ st='incompleto'; motivo='sem lançamento de '+faltam.sort((a,b)=>b.p-a.p).slice(0,3).map(x=>x.n).join(', '); }
   const h=H.h, r={ym, R, H, h, grupos, extras, st, motivo, rec:R.rec, mc:R.mc, cf:R.cf, res:R.res, mcp:R.mcp};
-  if(h>0&&st!=='aberto') Object.assign(r,{ch:R.cf/h, fh:R.rec/h, mh:R.mc/h, eh:R.res/h, emp:pontoEq(R.cf/h,R.mcp), hEmp:R.mc>0?R.cf/(R.mc/h):null});
+  const gp=Object.keys(grupos).find(g=>/PESSOAL/.test(norm(g))); if(gp){ const o=grupos[gp]-H.moR; delete grupos[gp]; if(Math.abs(o)>0.004) grupos['Pessoal fora da oficina']=o; }
+  if(h>0&&st!=='aberto') Object.assign(r,{c1:H.hNorm>0?H.moB/H.hNorm:null, c2:H.moR/h, ch:R.cf/h, fh:R.rec/h, mh:R.mc/h, eh:R.res/h, emp:pontoEq(R.cf/h,R.mcp), hEmp:R.mc>0?R.cf/(R.mc/h):null});
   return r; }
 const horaVar=(a,b)=>a>0?b/a-1:null;
 const horaUp=(v,up,dn)=>v>=0?up:dn;
 /* Leitura em palavras comuns: a última hora fechada e o caminho desde o primeiro mês fechado */
 function horaLeitura(ok){ const u=ok[ok.length-1], p=ok.length>1?ok[0]:null, M=x=>MESES[+x.ym.slice(5,7)-1].toLowerCase(); let s='';
-  s+=`<p class="hr-ler">Em ${M(u)}, cada hora trabalhada na Truckcar custou <b>${brl(u.ch)}</b>. Nessa mesma hora a oficina faturou ${brl(u.fh)} e, depois de pagar materiais, taxas e os outros custos da venda, ficaram ${brl(u.mh)}. ${u.eh>=0?`Pago o custo da hora, sobraram <b>${brl(u.eh)}</b> por hora: EBITDA de ${brl(u.res)} no mês.`:`Como a hora custou mais do que isso, <b class="neg-t">faltaram ${brl(-u.eh)}</b> por hora: EBITDA de ${brl(u.res)} no mês.`}</p>`;
+  s+=`<p class="hr-ler">Com todas as despesas da empresa, cada hora trabalhada custou <b>${brl(u.ch)}</b> em ${M(u)}. Nessa mesma hora a oficina faturou ${brl(u.fh)} e, depois de pagar materiais, taxas e os outros custos da venda, ficaram ${brl(u.mh)}. ${u.eh>=0?`Pago o custo da hora, sobraram <b>${brl(u.eh)}</b> por hora: EBITDA de ${brl(u.res)} no mês.`:`Como a hora custou mais do que isso, <b class="neg-t">faltaram ${brl(-u.eh)}</b> por hora: EBITDA de ${brl(u.res)} no mês.`}</p>`;
   if(p){ const dc=u.ch-p.ch, dm=u.mh-p.mh, vd=horaVar(p.cf,u.cf), vh=horaVar(p.h,u.h), t=v=>pct(Math.abs(v));
-    s+=`<p class="hr-ler">De ${M(p)} a ${M(u)}, o custo da hora ${horaUp(dc,'subiu','caiu')} <b>${brl(Math.abs(dc))}</b> (${t(horaVar(p.ch,u.ch))})${p.mh>0?`, e o que fica de cada hora para pagar esse custo ${horaUp(dm,'subiu','caiu')} ${brl(Math.abs(dm))} (${t(horaVar(p.mh,u.mh))})`:''}. ${Math.abs(vh)<0.0005?`As horas ficaram iguais e as despesas ${horaUp(vd,'subiram','caíram')} ${t(vd)}.`:`As despesas ${horaUp(vd,'subiram','caíram')} ${t(vd)} e as horas ${horaUp(vh,'subiram','caíram')} ${t(vh)}.`}${(()=>{ if(dc<=0) return ''; const g=[...new Set([...Object.keys(p.grupos),...Object.keys(u.grupos)])].map(n=>({n,d:(u.grupos[n]||0)/u.h-(p.grupos[n]||0)/p.h})).sort((x,y)=>y.d-x.d)[0]; return g&&g.d>0?` O que mais pesou foi <b>${esc(g.n)}</b>: ${brl(g.d)} a mais por hora.`:''; })()}</p>`; }
+    s+=`<p class="hr-ler">De ${M(p)} a ${M(u)}, o custo completo da hora ${horaUp(dc,'subiu','caiu')} <b>${brl(Math.abs(dc))}</b> (${t(horaVar(p.ch,u.ch))})${p.mh>0?`, e o que fica de cada hora para pagar esse custo ${horaUp(dm,'subiu','caiu')} ${brl(Math.abs(dm))} (${t(horaVar(p.mh,u.mh))})`:''}. ${Math.abs(vh)<0.0005?`As horas ficaram iguais e as despesas ${horaUp(vd,'subiram','caíram')} ${t(vd)}.`:`As despesas ${horaUp(vd,'subiram','caíram')} ${t(vd)} e as horas ${horaUp(vh,'subiram','caíram')} ${t(vh)}.`}</p>`; }
   if(u.emp!==null) s+=`<p class="hr-ler">Para empatar, cada hora precisa faturar <b>${brl(u.emp)}</b>. ${u.emp>u.fh?`Hoje fatura ${brl(u.fh)}: faltam ${brl(u.emp-u.fh)} por hora (${pct(u.emp/u.fh-1)}).`:`Hoje fatura ${brl(u.fh)}, ${brl(u.fh-u.emp)} acima do necessário.`}</p>`;
   return s; }
 function horaConta(u){ return `<div class="hr-conta">
     <div><small>A hora faturou</small><b>${brl(u.fh)}</b><span>${brl(u.rec)} ÷ ${fnum(u.h,1)} h</span></div>
     <div><small>Ficou depois dos custos da venda</small><b>${brl(u.mh)}</b><span>margem de contribuição de ${pct(u.mcp)}</span></div>
-    <div class="hr-custo"><small>A hora custou</small><b>${brl(u.ch)}</b><span>${brl(u.cf)} de despesas ÷ ${fnum(u.h,1)} h</span></div>
+    <div class="hr-custo"><small>A hora custou (custo completo)</small><b>${brl(u.ch)}</b><span>${brl(u.cf)} de despesas ÷ ${fnum(u.h,1)} h</span></div>
     <div><small>${u.eh<0?'Faltou por hora':'Sobrou por hora'} (EBITDA)</small><b class="${u.eh<0?'neg-t':''}">${brl(u.eh)}</b><span>${brl(u.res)} no mês</span></div></div>`; }
+const HR_TRES=[['c1','Só a mão de obra','salários, encargos e benefícios, nas horas normais','var(--rd-ll)'],['c2','Mão de obra com extras e rescisões','mais horas extras, rescisões, 13º e férias','var(--rd-fixa)'],['ch','Mão de obra com todas as despesas','todas as despesas operacionais da empresa','var(--rd-desp)']];
+function horaTres(ms,u){ const v=x=>x===null||x===undefined?'—':brl(x), M=MESES[+u.ym.slice(5,7)-1].toLowerCase(), c=ms.filter(x=>x.ch!==undefined), mx=Math.max(1,...c.flatMap(x=>[x.c1||0,x.c2,x.ch])), ct=[[u.H.moB,u.H.hNorm],[u.H.moR,u.h],[u.cf,u.h]];
+  return `<div class="hr-conta hr-tres">${HR_TRES.map(([k,t,d,cor],i)=>`<div style="border-top:4px solid ${cor}"><small>${i+1}. ${t}</small><b>${v(u[k])}</b><span>${brl(ct[i][0])} ÷ ${fnum(ct[i][1],1)} h em ${M}<br>${d}</span></div>`).join('')}</div>
+    <p class="hr-ler">Em ${M}, uma hora da equipe da oficina${u.c1===null?'':` custou <b>${brl(u.c1)}</b> só de salários e encargos. Com horas extras, rescisões, 13º e férias,`} custou <b>${brl(u.c2)}</b>. Quando ela também paga aluguel, energia, pró-labore e o resto da empresa, chega a <b>${brl(u.ch)}</b>.</p>
+    <h3 class="hr-h">Os três custos, mês a mês</h3><div class="hr-ev">${c.map(x=>`<div class="hr-ln hr-ln2${x.st==='ok'?'':' hr-off'}"><b>${ymLbl(x.ym)}</b><div class="hr-bs">${HR_TRES.map(([k,,,cor])=>`<span class="hr-b"><i style="width:calc((100% - 90px)*${(Math.max(0,x[k]||0)/mx).toFixed(4)});background:${cor}"></i>${v(x[k])}</span>`).join('')}</div></div>`).join('')}</div>
+    <div class="legend" style="margin-top:10px">${HR_TRES.map(([,t,,cor],i)=>`<span><i style="background:${cor}"></i>${i+1}. ${t}</span>`).join('')}</div>`; }
+function horaTresTab(ms){ const HL='background:var(--accent-soft)', lin=(t,h,f,st)=>`<tr${st?` style="${st}"`:''}><td>${t}${h?`<div class="cell-sub">${h}</div>`:''}</td>${ms.map(x=>`<td class="r${x.st==='ok'?'':' hr-off'}">${f(x)}</td>`).join('')}</tr>`, r=v=>v?brl(v):'–', pr=f=>x=>x.ch===undefined?'<span class="cell-sub">mês aberto</span>':f(x), hb=v=>v===null?'—':`<b>${brl(v)}</b>`;
+  const gt={}; ms.filter(x=>x.ch!==undefined).forEach(x=>Object.entries(x.grupos).forEach(([g,v])=>gt[g]=(gt[g]||0)+v)); const gs=Object.keys(gt).sort((a,b)=>gt[b]-gt[a]);
+  return `<h3 class="hr-h">De onde vem cada custo <span class="hint">valores em R$ no mês</span></h3><div class="tscroll"><table class="t hr-t"><thead><tr><th>Mão de obra da oficina e despesas</th>${ms.map(x=>`<th class="r">${ymLbl(x.ym)}</th>`).join('')}</tr></thead><tbody>
+    ${lin('Salários e adiantamentos','só a equipe da oficina',x=>r(x.H.mo.bas))}${lin('Encargos e benefícios','FGTS, INSS, vale-transporte, alimentação',x=>r(x.H.mo.enc))}
+    ${lin('Horas normais','de quem recebeu salário no mês, sem extras',pr(x=>fnum(x.H.hNorm,1)+' h'))}${lin('<b>1. Só a mão de obra, por hora</b>','',pr(x=>hb(x.c1)),HL)}
+    ${lin('(+) Horas extras','',x=>r(x.H.mo.ext))}${lin('(+) Rescisões','inclui os salários lançados com a anotação "rescisão"',x=>r(x.H.mo.resc))}${lin('(+) 13º salário e férias','não acontecem todo mês',x=>r(x.H.mo.pont))}
+    ${lin('Horas trabalhadas','toda a equipe da oficina, mais as horas extras informadas',pr(x=>fnum(x.h,1)+' h'))}${lin('<b>2. Mão de obra com extras e rescisões, por hora</b>','',pr(x=>hb(x.c2)),HL)}
+    ${gs.map(g=>lin('(+) '+esc(g),g==='Mão de obra de terceiros'?'as horas deles não são conhecidas, por isso ficam só aqui':'',x=>r(x.grupos[g]))).join('')}
+    ${lin('Total: mão de obra e despesas','o mesmo total do ponto de equilíbrio',x=>`<b>${brl(x.cf)}</b>`)}${lin('<b>3. Mão de obra com todas as despesas, por hora</b>','',pr(x=>hb(x.ch)),HL)}
+  </tbody></table></div>`; }
 function horaBarras(ms){ const c=ms.filter(x=>x.ch!==undefined), mx=Math.max(1,...c.flatMap(x=>[x.ch,x.mh])), b=(v,cor)=>`<span class="hr-b"><i style="width:calc((100% - 90px)*${(Math.max(0,v)/mx).toFixed(4)});background:${cor}"></i>${brl(v)}</span>`;
   return `<div class="hr-ev">${c.map(x=>`<div class="hr-ln${x.st==='ok'?'':' hr-off'}"><b>${ymLbl(x.ym)}</b><div class="hr-bs">${b(x.mh,'var(--accent)')}${b(x.ch,'var(--rd-desp)')}</div><div class="hr-r"><b class="${x.eh<0?'neg-t':''}">${brl(x.eh)}</b>${x.st==='ok'?(x.eh<0?'faltou por hora':'sobrou por hora'):'mês incompleto'}</div></div>`).join('')}</div>
     <div class="legend" style="margin-top:10px"><span><i style="background:var(--accent)"></i>Ficou de cada hora, depois dos custos da venda</span><span><i style="background:var(--rd-desp)"></i>Custo da hora</span></div>`; }
@@ -1258,24 +1285,20 @@ function horaTabela(ms){ const td=(f,o={})=>ms.map((x,i)=>{ const v=f(x,i); retu
   const pr=f=>(x,i)=>x.ch===undefined?'<span class="cell-sub">mês aberto</span>':f(x,i), neg=v=>`<span class="${v<0?'neg-t':''}">${brl(v)}</span>`;
   const va=k=>pr((x,i)=>{ const a=ms[i-1], d=a&&a.st==='ok'&&x.st==='ok'?horaVar(a[k],x[k]):null; return `<b>${brl(x[k])}</b>${d===null?'':`<div class="cell-sub">${d>=0?'+':'−'}${pct(Math.abs(d))} no mês</div>`}`; });
   const HL='background:var(--surface-2)', prod=Math.min(100,Math.max(1,parseNum(cuCfg().prod)))/100;
-  const gt={}; ms.filter(x=>x.ch!==undefined).forEach(x=>Object.entries(x.grupos).forEach(([g,v])=>gt[g]=(gt[g]||0)+v)); const gs=Object.keys(gt).sort((a,b)=>gt[b]-gt[a]), top=gs.slice(0,5), resto=gs.slice(5);
   return `<div class="tscroll"><table class="t hr-t"><thead><tr><th>Indicador</th>${ms.map(x=>`<th class="r">${ymLbl(x.ym)}${x.st==='ok'?'':`<span class="hr-tag">${esc(x.motivo)}</span>`}</th>`).join('')}</tr></thead><tbody>
-    ${lin('Funcionários na folha','a mesma contagem do quadro Equipe',x=>x.H.n||'–')}
+    ${lin('Funcionários da oficina','do quadro Equipe, sem quem é de outra área',x=>x.H.n?`${x.H.n}${x.H.todos.length>x.H.n?`<div class="cell-sub">${x.H.todos.length} na folha</div>`:''}`:'–')}
     ${lin('Horas trabalhadas',`dias de cada funcionário × ${HR_TXT}`,pr(x=>`${fnum(x.h,1)} h<div class="cell-sub">${x.H.tot?'total informado':`${fnum(x.H.dias,1)} dias${x.H.ex?` + ${fnum(x.H.ex,1)} h extras`:''}`}</div>`))}
     ${lin('Faturamento','',x=>brl(x.rec),{dr:'rec'})}
     ${lin('Custos fixos e despesas','tudo o que fica depois da margem, como no ponto de equilíbrio',x=>brl(x.cf),{dr:'cf'})}
     ${lin('EBITDA (resultado operacional)','',x=>neg(x.res))}
-    ${lin('<b>Custo da hora</b>','',va('ch'),{st:'background:var(--accent-soft)'})}
+    ${lin('<b>Custo completo da hora</b>','',va('ch'),{st:'background:var(--accent-soft)'})}
     ${prod<1?lin('Custo da hora produtiva',`com ${pct(prod)} de aproveitamento, do Custeio`,pr(x=>brl(x.ch/prod))):''}
     ${lin('Faturamento por hora','',va('fh'))}
     ${lin('Margem de contribuição por hora','o que fica depois dos custos da venda',va('mh'))}
-    ${lin('<b>EBITDA por hora</b>','margem por hora − custo da hora',pr(x=>`<b>${neg(x.eh)}</b>`),{st:HL})}
+    ${lin('<b>EBITDA por hora</b>','margem por hora − custo completo da hora',pr(x=>`<b>${neg(x.eh)}</b>`),{st:HL})}
     ${lin('Quanto do faturamento o custo da hora consome','',pr(x=>x.rec?pct(x.cf/x.rec):'—'))}
     ${lin('Faturamento por hora para empatar','ponto de equilíbrio ÷ horas',pr(x=>x.emp===null?'Não atinge':brl(x.emp)))}
     ${lin('Horas para empatar','no ritmo de faturamento por hora do mês',pr(x=>x.hEmp===null?'Não atinge':`${fnum(x.hEmp,1)} h<div class="cell-sub">${x.hEmp>x.h?`faltaram ${fnum(x.hEmp-x.h,1)} h`:`folga de ${fnum(x.h-x.hEmp,1)} h`}</div>`))}
-    <tr style="${HL}"><td colspan="${ms.length+1}"><b>Do que é feito o custo da hora</b></td></tr>
-    ${top.map(g=>lin(esc(g),'',pr(x=>brl((x.grupos[g]||0)/x.h)))).join('')}
-    ${resto.length?lin('Demais grupos',esc(resto.join(', ')),pr(x=>brl(resto.reduce((a,g)=>a+(x.grupos[g]||0),0)/x.h))):''}
   </tbody></table></div>`; }
 /* E se: o efeito no EBITDA de baixar o custo da hora ou de faturar mais nas mesmas horas. d={cf,mc,h,res,per} */
 function horaSim(d){ const p=F.hrSim/100, a=d.cf*p, b=Math.max(0,d.mc)*p, bl=(t,g,tx)=>`<div><h4>${t}</h4><p>EBITDA ${d.per}</p><b class="hr-g ${d.res+g<0?'neg-t':''}">${brl(d.res+g)}</b><p>${tx}</p></div>`;
@@ -1287,28 +1310,28 @@ function horaSim(d){ const p=F.hrSim/100, a=d.cf*p, b=Math.max(0,d.mc)*p, bl=(t,
 function horaAvisos(ms){ const pr=ms.filter(x=>x.H.prem), ab=ms.filter(x=>x.st!=='ok'), ex=ms.filter(x=>x.st==='ok'&&!x.H.tot&&!x.H.ex&&x.extras>0), cf=ms.filter(x=>x.st==='ok'&&!x.H.tot&&x.H.fs.some(f=>f.conf)), out=[];
   if(cf.length) out.push(`<b>Confira os dias de quem recebeu pouco</b> (menos de ${brl(HR_POUCO)} no mês): ${cf.map(x=>`${ymLbl(x.ym)}: ${x.H.fs.filter(f=>f.conf).map(f=>esc(f.nome)).join(', ')}`).join('; ')}. Sem os dias informados, contam como mês inteiro, e o custo da hora aparece menor do que foi.`);
   if(pr.length) out.push(`<b>Sem funcionários na folha</b> em ${pr.map(x=>ymLbl(x.ym)).join(', ')}: a conta usa as ${fnum(parseNum(cuCfg().pes),1)} pessoas do Custeio.`);
-  if(ex.length) out.push(`Houve <b>horas extras</b> pagas em ${ex.map(x=>`${ymLbl(x.ym)} (${brl(x.extras)})`).join(', ')}. O valor está no custo, mas essas horas só entram na conta se você informar quantas foram. Sem elas, o custo da hora aparece maior do que foi.`);
+  if(ex.length) out.push(`Houve <b>horas extras</b> pagas em ${ex.map(x=>`${ymLbl(x.ym)} (${brl(x.extras)})`).join(', ')}. O valor está no custo, mas essas horas só entram na conta se você informar quantas foram. Sem elas, os custos 2 e 3 aparecem maiores do que foram.${ex.some(x=>x.H.exNota)?` Anotadas nos lançamentos há pelo menos: ${ex.filter(x=>x.H.exNota).map(x=>`${ymLbl(x.ym)} ${fnum(x.H.exNota,1)} h`).join(', ')}.`:''}`);
   if(ab.length) out.push(ab.map(x=>`<b>${ymLbl(x.ym)}</b>: ${esc(x.motivo)}${x.st==='aberto'?', com despesas ainda por lançar':''}`).join('; ')+'. Fica fora da leitura e da comparação.');
   return out.length?`<div class="warnbox" style="margin:10px 0">${out.join('<br>')}</div>`:''; }
 function horaCampos(ms){ if(!F.hrIn) return `<div style="margin-top:12px"><button type="button" class="btn" data-act="hrIn">Informar dias e horas da equipe</button></div>`;
   const inp=(ym,k,v,ph,rot)=>`<input class="hr-in" id="hr_${esc(k)}_${ym}" data-chg="hrCampo" data-ym="${ym}" data-k="${esc(k)}" inputmode="decimal" aria-label="${esc(rot)}, ${ymLbl(ym)}" value="${v}" placeholder="${ph}">`;
-  const nomes={}; ms.forEach(x=>x.H.fs.forEach(f=>{ nomes[f.k]=nomes[f.k]||f.nome; }));
-  const cp=(k,h)=>`<tr style="background:var(--surface-2)"><td><b>${HR_CAMPOS[k]}</b><div class="cell-sub">${h}</div></td>${ms.map(x=>{ const v=parseNum((S.ajustes[x.ym]||{})[k]); return `<td class="r">${inp(x.ym,k,v>0?fnum(v,2):'',k==='hDias'?diasUteis(x.ym):'',HR_CAMPOS[k])}</td>`; }).join('')}</tr>`;
+  const nomes={}; ms.forEach(x=>x.H.todos.forEach(f=>{ nomes[f.k]=nomes[f.k]||f.nome; }));
+  const cp=(k,h)=>`<tr style="background:var(--surface-2)"><td><b>${HR_CAMPOS[k]}</b><div class="cell-sub">${h}</div></td><td></td>${ms.map(x=>{ const v=parseNum((S.ajustes[x.ym]||{})[k]); return `<td class="r">${inp(x.ym,k,v>0?fnum(v,2):'',k==='hDias'?diasUteis(x.ym):'',HR_CAMPOS[k])}</td>`; }).join('')}</tr>`;
   return `<h3 class="hr-h">Dias trabalhados de cada funcionário <span class="hint">em cinza: o valor usado enquanto o campo estiver vazio</span></h3>
-    <div class="tscroll"><table class="t hr-t"><thead><tr><th>Funcionário</th>${ms.map(x=>`<th class="r">${ymLbl(x.ym)}</th>`).join('')}</tr></thead><tbody>
-    ${Object.keys(nomes).map(k=>`<tr><td class="cell-main">${esc(nomes[k])}</td>${ms.map(x=>{ const f=x.H.fs.find(y=>y.k===k); return `<td class="r">${f?inp(x.ym,'e:'+k,f.dig?fnum(f.dias,2)||'0':'',fnum(f.pad,2),'Dias de '+f.nome)+`<div class="cell-sub">${brl(f.v)}${f.esc!==null?' · dias do lançamento':f.conf?' · <span class="hr-tag" style="display:inline">confira</span>':''}</div>`:'–'}</td>`; }).join('')}</tr>`).join('')}
-    ${cp('hDias','segunda a sexta, sem feriados nacionais; ajuste para feriado local ou ponte')}${cp('hEx','em horas, não em reais')}${cp('hTot','opcional: se tiver o total do ponto, vale no lugar de tudo acima')}
-    </tbody><tfoot><tr><td>Horas usadas na conta</td>${ms.map(x=>`<td class="r">${fnum(x.h,1)} h</td>`).join('')}</tr></tfoot></table></div>
-    <p class="note">Aparecem os nomes com salário, adiantamento, horas extras ou rescisão no mês, os mesmos do quadro Equipe. Digite 0 para tirar da conta quem não trabalha na oficina. Esses campos não mudam os "Dias trabalhados" do DRE.</p>
+    <div class="tscroll"><table class="t hr-t"><thead><tr><th>Funcionário</th><th>Área</th>${ms.map(x=>`<th class="r">${ymLbl(x.ym)}</th>`).join('')}</tr></thead><tbody>
+    ${Object.keys(nomes).map(k=>`<tr><td class="cell-main">${esc(nomes[k])}</td><td><select class="p27-in" data-chg="hrArea" data-k="${esc(k)}" aria-label="Área de ${esc(nomes[k])}"><option value="0">Oficina</option><option value="1"${horaFora(k)?' selected':''}>Outra área</option></select></td>${ms.map(x=>{ const f=x.H.fs.find(y=>y.k===k); return `<td class="r">${f?inp(x.ym,'e:'+k,f.dig?fnum(f.dias,2)||'0':'',fnum(f.pad,2),'Dias de '+f.nome)+`<div class="cell-sub">${brl(f.v)}${f.esc!==null?' · dias do lançamento':f.conf?' · <span class="hr-tag" style="display:inline">confira</span>':''}</div>`:'–'}</td>`; }).join('')}</tr>`).join('')}
+    ${cp('hDias','segunda a sexta, sem feriados nacionais; ajuste para feriado local ou ponte')}${cp('hEx','em horas, não em reais')}${cp('hTot','opcional: se tiver o total do ponto, com as extras, vale para os custos 2 e 3')}
+    </tbody><tfoot><tr><td>Horas trabalhadas</td><td></td>${ms.map(x=>`<td class="r">${fnum(x.h,1)} h</td>`).join('')}</tr></tfoot></table></div>
+    <p class="note">Aparecem os nomes com salário, adiantamento, horas extras ou rescisão no mês, os mesmos do quadro Equipe. Quem é de outra área, como marketing, sai da mão de obra e das horas e entra só no custo 3, como despesa. Esses campos não mudam os "Dias trabalhados" do DRE.</p>
     <button type="button" class="btn" data-act="hrIn">Fechar</button>`; }
 function horaDiferenca(){ let r=null; try{ r=fixosRef(); }catch(e){} const C=cuCfg(); if(!r||!r.ch) return '';
-  return `<details class="hr-dif"><summary>Por que o Custeio mostra ${brl(r.ch)} por hora?</summary><p>São contas para usos diferentes. O Custeio forma o preço dos orçamentos: soma ${r.inf?'o custo fixo informado':`só as despesas fixas e fixas-variáveis (média de ${esc(r.rotulo)})`} e divide sempre pelas mesmas ${fnum(r.hProd,1)} h por mês (${fnum(parseNum(C.pes),1)} pessoas × ${fnum(parseNum(C.horas),2)} h × ${fnum(parseNum(C.dias),1)} dias${parseNum(C.prod)<100?' × '+fnum(parseNum(C.prod),1)+'%':''}). As despesas variáveis entram lá como percentual do preço. Pela jornada de ${HR_SEMANA} h de segunda a sexta, ${fnum(parseNum(C.pes),1)} pessoas dariam cerca de ${fnum(parseNum(C.pes)*HR_DIA*r.meses.reduce((a,x)=>a+diasUteis(x.y+'-'+pad(x.m+1)),0)/Math.max(1,r.meses.length),1)} h por mês.</p><p>Aqui entram todas as despesas depois da margem (fixas, fixas-variáveis e variáveis), divididas pelas horas de cada mês, para chegar ao EBITDA. Este indicador não muda os preços dos orçamentos.</p></details>`; }
+  return `<details class="hr-dif"><summary>Por que o Custeio mostra ${brl(r.ch)} por hora?</summary><p>São contas para usos diferentes. O Custeio forma o preço dos orçamentos: soma ${r.inf?'o custo fixo informado':`só as despesas fixas e fixas-variáveis (média de ${esc(r.rotulo)})`} e divide sempre pelas mesmas ${fnum(r.hProd,1)} h por mês (${fnum(parseNum(C.pes),1)} pessoas × ${fnum(parseNum(C.horas),2)} h × ${fnum(parseNum(C.dias),1)} dias${parseNum(C.prod)<100?' × '+fnum(parseNum(C.prod),1)+'%':''}). As despesas variáveis entram lá como percentual do preço.</p><p>Aqui o custo completo tem todas as despesas depois da margem (fixas, fixas-variáveis e variáveis), divididas pelas horas de cada mês, para chegar ao EBITDA. Este quadro é só para análise e não muda o Custeio nem os orçamentos.</p></details>`; }
 function horaSecao(de, ate){ const cur=hoje().slice(0,7), INI=dadosIni(); if(ate>cur) ate=cur; if(de<INI) de=INI; const ms=[]; for(let x=de; x<=ate&&ms.length<12; x=ymAdd(x,1)) ms.push(horaMes(x));
-  const T='<div class="card-h"><h2>Quanto custa a hora trabalhada na Truckcar</h2><span class="hint">Por competência · custos fixos e despesas ÷ horas trabalhadas</span></div>';
+  const T='<div class="card-h"><h2>Quanto custa a hora trabalhada na Truckcar</h2><span class="hint">Por competência · análise à parte, não muda os orçamentos</span></div>';
   const com=ms.filter(x=>x.rec||x.cf), ok=com.filter(x=>x.st==='ok'&&x.ch!==undefined), u=ok[ok.length-1];
   if(!com.length) return `<div class="card">${T}<p class="note">Sem lançamentos nos meses escolhidos.</p></div>`;
-  return `<div class="card">${T}${u?horaConta(u)+horaLeitura(ok):'<p class="note">Ainda não há mês fechado no período para calcular a hora.</p>'}${horaAvisos(com)}
-    ${com.some(x=>x.ch!==undefined)?`<h3 class="hr-h">Evolução por hora</h3>${horaBarras(com)}`:''}
+  return `<div class="card">${T}${u?horaTres(com,u):'<p class="note">Ainda não há mês fechado no período para calcular a hora.</p>'}${horaAvisos(com)}${horaTresTab(com)}${u?'<h3 class="hr-h">A hora se paga?</h3>'+horaConta(u)+horaLeitura(ok):''}
+    ${com.some(x=>x.ch!==undefined)?`<h3 class="hr-h">O que fica de cada hora e o custo completo</h3>${horaBarras(com)}`:''}
     <h3 class="hr-h">A hora, o faturamento e o EBITDA</h3>${horaTabela(com)}
     ${u?horaSim({cf:u.cf,mc:u.mc,h:u.h,res:u.res,per:'em '+ymLbl(u.ym)}):''}${horaCampos(com)}${horaDiferenca()}</div>`; }
 /* Planejamento 2027: a hora de hoje (meses da base) e a hora projetada */
@@ -1323,7 +1346,7 @@ function p27Hora(B,R,meses){ const INI=dadosIni(), cur=hoje().slice(0,7), reais=
   if(!(hB>0)||!(h>0)) return ''; const t=R.t, b=brl, c0=B.cf/hB, c1=t.cf/12/h, m1=t.mc/12/h, e1=t.res/12/h, emp=pontoEq(c1,t.mcP), HL='background:var(--surface-2)';
   const lin=(l,f,tt,st)=>`<tr${st?` style="${st}"`:''}><td class="cell-main">${l}</td>${R.out.map(o=>{ const v=f(o); return `<td class="r ${v<0?'neg-t':''}">${v===null?'—':b(v)}</td>`; }).join('')}<td class="r p27-base">${tt===null?'—':b(tt)}</td></tr>`;
   const pts=ok.map(x=>({real:1,lbl:ymLbl(x.ym),ch:x.ch,mh:x.mh})).concat(R.out.map(o=>({lbl:ymLbl('2027-'+pad(o.m+1)),ch:o.cf/H27[o.m],mh:o.mc/H27[o.m]}))), dc=c1-c0, vira=R.out.find(o=>o.res>=0), nv=R.out.filter(o=>o.res<0).length;
-  return `<div class="card"><div class="card-h"><h2>5 · Quanto custa a hora trabalhada na Truckcar</h2><span class="hint">Custos fixos e despesas ÷ horas trabalhadas · hoje e em 2027</span></div>
+  return `<div class="card"><div class="card-h"><h2>5 · Quanto custa a hora trabalhada na Truckcar</h2><span class="hint">Custo completo: mão de obra e todas as despesas ÷ horas da oficina</span></div>
     <div class="hr-conta">
       <div><small>Custo da hora hoje</small><b>${b(c0)}</b><span>média da base: ${b(B.cf)} ÷ ${fnum(hB,1)} h</span></div>
       <div class="hr-custo"><small>Custo da hora em 2027</small><b>${b(c1)}</b><span>${dc>=0?'+':'−'}${b(Math.abs(dc))} sobre hoje · ${b(t.cf/12)} ÷ ${fnum(h,1)} h</span></div>
@@ -1331,13 +1354,14 @@ function p27Hora(B,R,meses){ const INI=dadosIni(), cur=hoje().slice(0,7), reais=
       <div><small>${e1<0?'Falta por hora':'Sobra por hora'} em 2027 (EBITDA)</small><b class="${e1<0?'neg-t':''}">${b(e1)}</b><span>${b(m1)} de margem − ${b(c1)} de custo</span></div></div>
     <p class="hr-ler">Hoje a hora custa ${b(c0)} e deixa ${b(B.mc/hB)} de margem. Com as premissas acima, em 2027 ela custa ${b(c1)} e deixa ${b(m1)}. ${nv===0?'A hora se paga em todos os meses de 2027.':nv===12?'A hora não se paga em nenhum mês de 2027: faltam vendas ou sobram despesas.':`Em ${nv} ${nv>1?'meses':'mês'} de 2027 a hora ainda custa mais do que deixa; o primeiro mês em que ela se paga é ${MESES[vira.m].toLowerCase()}.`}</p>
     ${horaAvisos(reais)}
-    <div class="row" style="gap:10px;align-items:center;flex-wrap:wrap;margin:12px 0"><label for="p27hPes">Equipe em 2027, em pessoas de mês inteiro:</label><input class="p27-in" id="p27hPes" data-chg="p27" data-k="hPes" inputmode="decimal" value="${p27Num(pes,1)}" style="width:80px"><span class="hint">× ${HR_TXT} × dias úteis de cada mês = ${fnum(h,1)} h por mês em média. ${+P27.hPes>0?`Deixe em branco para voltar à média da base (${fnum(pB,1)}).`:'É a média da base; altere se for contratar.'} Mudar aqui não muda a folha: inclua o salário novo em "Novas despesas fixas".</span></div>
+    <div class="row" style="gap:10px;align-items:center;flex-wrap:wrap;margin:12px 0"><label for="p27hPes">Equipe da oficina em 2027, em pessoas de mês inteiro:</label><input class="p27-in" id="p27hPes" data-chg="p27" data-k="hPes" inputmode="decimal" value="${p27Num(pes,1)}" style="width:80px"><span class="hint">× ${HR_TXT} × dias úteis de cada mês = ${fnum(h,1)} h por mês em média. ${+P27.hPes>0?`Deixe em branco para voltar à média da base (${fnum(pB,1)}).`:'É a média da base; altere se for contratar.'} Mudar aqui não muda a folha: inclua o salário novo em "Novas despesas fixas".</span></div>
     ${horaGrafico(pts)}<div class="p27-leg"><span><i style="background:var(--accent)"></i>Ficou de cada hora, depois dos custos da venda (R$)</span><span><i style="background:var(--rd-desp)"></i>Custo da hora (R$)</span></div>
     <h3 class="hr-h">2027 mês a mês, por hora</h3><div class="tscroll"><table class="t p27-m"><thead><tr><th>2027</th>${MES3.map(m=>`<th class="r">${m}</th>`).join('')}<th class="r p27-base">Média</th></tr></thead><tbody>
       <tr><td class="cell-main">Horas trabalhadas</td>${H27.map(v=>`<td class="r">${fnum(v,1)}</td>`).join('')}<td class="r p27-base">${fnum(h,1)}</td></tr>${lin('Faturamento por hora',o=>o.rec/H27[o.m],t.rec/12/h)}${lin('Margem por hora',o=>o.mc/H27[o.m],m1)}${lin('Custo da hora',o=>o.cf/H27[o.m],c1,'background:var(--accent-soft)')}${lin('EBITDA por hora',o=>o.res/H27[o.m],e1,HL)}${lin('Faturar por hora para empatar',o=>pontoEq(o.cf/H27[o.m],o.mcP),emp)}</tbody></table></div>
     ${horaSim({cf:t.cf,mc:t.mc,h:h*12,res:t.res,per:'em 2027'})}
-    ${reais.length?`<h3 class="hr-h">Meses reais <span class="hint">a mesma tabela do Dashboard</span></h3>${horaTabela(reais)}${horaCampos(reais)}`:''}${horaDiferenca()}</div>`; }
+    ${reais.length?`<h3 class="hr-h" style="font-size:17px">Meses reais <span class="hint">o mesmo quadro do Dashboard</span></h3>${ok.length?horaTres(reais,ok[ok.length-1]):''}${horaTresTab(reais)}<h3 class="hr-h">A hora, o faturamento e o EBITDA</h3>${horaTabela(reais)}${horaCampos(reais)}`:''}${horaDiferenca()}</div>`; }
 ACT.hrIn=()=>{ F.hrIn=!F.hrIn; render(); };
+CHG.hrArea=el=>{ S.cfg.equipe=Object.assign({},S.cfg.equipe||{},{fora:Object.assign({},(S.cfg.equipe||{}).fora||{},{[el.dataset.k]:+el.value})}); salvarDoc('geral'); render(); };
 ACT.hrSim=el=>{ F.hrSim=+el.dataset.v; render(); };
 ACT.hrDet=el=>{ const ym=el.dataset.ym, ano=+ym.slice(0,4), m=+ym.slice(5,7)-1, sub='Custo da hora · '+MESES[m]+'/'+ano+' · por competência';
   if(el.dataset.t==='rec'){ abrirDetalhe('Faturamento', itensDRE({secoes:['receita']},ano,m,m,'comp'), sub); return; }
