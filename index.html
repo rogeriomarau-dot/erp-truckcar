@@ -1415,15 +1415,19 @@ function vPlan27(){
   const cel=(v,m,pf,dk,lbl,base)=>`<td class="r ${v<0?'neg-t':''}${base?' p27-base':''}${dk?' p27-click':''}${!base&&dk&&!P27.sel.includes(dk)?' p27-off':''}${!base&&!dk&&m.__ym&&!P27.sel.includes(m.__ym)?' p27-off':''}"${dk?` data-act="p27Det" data-ym="${dk}" data-b="${lbl[1]}" data-t="${esc(lbl[0])}" title="Ver o que compõe este valor"`:''}>${bb(v)}${pf?`<div class="cell-sub">${pct(m.rec?v/m.rec:0)}</div>`:''}</td>`;
   const row=(lbl,f,st,pf,bk)=>`<tr${st?` style="${st}"`:''}><td class="cell-main">${lbl}</td>${meses.map(ym=>cel(f(M[ym]),M[ym],pf,bk&&ym,[lbl,bk])).join('')}${cel(f(bm),bm,pf,bk&&'base',[lbl,bk],true)}</tr>`;
   const FB=P27_FIX.map(f=>f.k).join(',');
+  /* Ponto de equilíbrio de cada mês: fixos ÷ margem de contribuição %, com os valores desta tabela (sem imobilizado, que o módulo Ponto de equilíbrio inclui se a conta tiver classificação) */
+  const peM=m=>{ const mc=mcM(m); return m.rec>0&&mc>0?cfM(m)/(mc/m.rec):null; };
+  const pcel=(m,cls)=>{ const v=peM(m); return `<td class="r${cls}" title="${v===null?'Margem de contribuição zero ou negativa: não há ponto de equilíbrio':'Custos e despesas fixas ÷ margem de contribuição %'}">${v===null?'Não atinge':bb(v)}</td>`; };
+  const rowPE=`<tr><td class="cell-main">Ponto de equilíbrio</td>${meses.map(ym=>pcel(M[ym],P27.sel.includes(ym)?'':' p27-off')).join('')}${pcel(bm,' p27-base')}</tr>`;
   const HL='background:var(--surface-2)', MC='background:var(--accent-soft)', RS='background:#eef2f6';
   const s1=`<div class="card"><div class="card-h"><h2>1 · Onde estamos · números reais</h2><span class="hint">Por competência, mesma base do DRE e do Ponto de equilíbrio</span></div>
     <p class="note" style="margin:0 0 6px">Meses que formam a <b>base</b> (média mensal usada na projeção). Clique para incluir ou tirar. Os meses fora da base continuam na tabela, em cinza, só para comparação:</p>${chips}
     <div class="tscroll" style="margin-top:12px"><table class="t"><thead><tr><th>Mês</th>${meses.map(ym=>`<th class="r${P27.sel.includes(ym)?'':' p27-off'}">${ymLbl(ym)}${P27.sel.includes(ym)?' ✓':'<div class="cell-sub" style="text-transform:none;letter-spacing:0">fora da base</div>'}</th>`).join('')}<th class="r p27-base">Média base (${B.n})</th></tr></thead><tbody>
-      ${row('Faturamento',m=>m.rec,HL,false,'rec')}${row('(−) Custos variáveis',m=>m.cv,'',true,'cv')}${row('(−) Despesas variáveis',m=>m.dv,'',true,'dv')}
+      ${rowPE}${row('Faturamento',m=>m.rec,HL,false,'rec')}${row('(−) Custos variáveis',m=>m.cv,'',true,'cv')}${row('(−) Despesas variáveis',m=>m.dv,'',true,'dv')}
       ${row('(=) Margem de contribuição',mcM,MC,true,'rec,cv,dv')}${fixL.map(f=>row('(−) '+f.t,m=>m.fix[f.k]||0,'',true,f.k)).join('')}
       ${row('(=) Resultado operacional',m=>mcM(m)-cfM(m),RS,true,'rec,cv,dv,'+FB)}
     </tbody></table></div>
-    <p class="note">Ficam fora: receitas financeiras, parcelamentos e outras contas não operacionais, distribuição de lucros, provisões, imobilizado e contas "fora do ponto de equilíbrio". O resultado aqui é o <b>operacional</b>.</p></div>`;
+    <p class="note">Ficam fora: receitas financeiras, parcelamentos e outras contas não operacionais, distribuição de lucros, provisões, imobilizado e contas "fora do ponto de equilíbrio". O resultado aqui é o <b>operacional</b>. O ponto de equilíbrio usa os valores desta tabela; se o Imobilizado estiver classificado como despesa no Plano de contas, o módulo Ponto de equilíbrio mostra um valor maior.</p></div>`;
   const lucro=(()=>{ const cfm=t.cf/12, mcp=R.out[11].mcP; if(!(mcp>0)) return '<p class="note">Margem de contribuição zero ou negativa: ajuste os percentuais variáveis.</p>';
     const nec=(cfm+(+P27.lucroMeta||0))/mcp, g=B.rec?nec/B.rec-1:0;
     return `<p style="margin:10px 0 0">Faturamento necessário: <b class="p27-big">${bb(nec)}</b>/mês</p><p class="note">= (fixos médios de 2027 ${bb(cfm)} + lucro ${bb(+P27.lucroMeta||0)}) ÷ margem de contribuição ${pct(mcp)}. É <b>${g>=0?p27Num(g*100,1)+'% acima':p27Num(-g*100,1)+'% abaixo'}</b> da média atual de vendas. O lucro de ${bb(+P27.lucroMeta||0)} representa <b>${pct(nec?(+P27.lucroMeta||0)/nec:0)}</b> desse faturamento.</p>`; })();
