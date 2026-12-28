@@ -531,6 +531,7 @@ select.p27-in{font-family:inherit;text-align:left}
 .p27-box h3{margin:0 0 8px;font-size:15px}
 .p27-big{font-family:var(--f-num);font-size:22px;font-weight:500}
 .p27-prem td{vertical-align:middle;white-space:normal}
+@media print{.p27-alvo td{padding:4px 8px!important}.p27-alvo td .cell-sub{display:inline-block;min-width:52px;margin-left:8px}}
 .p27-det summary{cursor:pointer;color:var(--accent);font-size:12px;margin-top:3px}
 .p27-det ul{margin:6px 0 0;padding-left:18px;color:var(--muted);font-size:12px}
 .p27-leg{display:flex;gap:14px;flex-wrap:wrap;font-size:12.5px;color:var(--muted);margin-top:6px}
@@ -1704,6 +1705,25 @@ function p27Grafico(R){
 }
 const P27_FINLOGO=`<svg class="finlogo" viewBox="0 0 226 100" role="img" aria-label="finance consultoria financeira empresarial"><rect width="226" height="100" rx="9" fill="#232d27"/><text x="14" y="70" fill="#F07A2B" font-family="FinQ,Quicksand,'Century Gothic',sans-serif" font-weight="300" font-size="60" textLength="186" lengthAdjust="spacingAndGlyphs">finance</text><text x="16" y="88" fill="#c8c8c8" font-family="FinQ,Quicksand,'Century Gothic',sans-serif" font-weight="400" font-size="12" textLength="196" lengthAdjust="spacingAndGlyphs">consultoria financeira empresarial</text></svg>`;
 let P27_M=null;
+/* Do lucro ao faturamento: parte do lucro digitado e chega ao faturamento e a cada custo.
+   Custos variáveis e deduções: o % das premissas, com 1 casa, para a conta fechar na calculadora. Despesas: o valor médio de 2027.
+   A mão de obra tem duas hipóteses: fica no valor de 2027 (mesma equipe) ou acompanha as vendas (o % de hoje, já com o reajuste). */
+function p27Alvo(B,R,cresce){ const c2=v=>Math.round(v*100)/100, p1=v=>Math.round(v*1000)/1000, L=c2(+P27.lucroMeta||0), t=R.t, vr=[['cv',p1(R.cvP)],['co',p1(R.coP)],['dv',p1(R.dvP)]], o={v:{},p:{},L};
+  const mo=c2(t.fx.cmo/12), moP=cresce&&B.rec?p1(mo/B.rec):0; let fixo=0; P27_FIX.forEach(f=>{ if(cresce&&f.k==='cmo') return; o.v[f.k]=c2(t.fx[f.k]/12); fixo+=o.v[f.k]; }); o.v.novas=c2(t.novas/12); o.fixo=fixo=c2(fixo+o.v.novas);
+  o.mcP=p1(1-vr.reduce((a,x)=>a+x[1],0)); o.moP=moP; o.div=p1(o.mcP-moP); if(!(o.div>0)) return null;
+  o.rec=c2((fixo+L)/o.div); vr.forEach(([k,p])=>o.v[k]=c2(o.rec*p)); if(cresce) o.v.cmo=c2(o.rec*moP);
+  /* centavo de arredondamento nos insumos, para sobrar exatamente o lucro digitado */
+  o.v.cv=c2(o.v.cv+(o.rec-o.v.cv-o.v.co-o.v.dv-(cresce?o.v.cmo:0)-fixo-L)); o.mc=c2(o.rec-o.v.cv-o.v.co-o.v.dv); return o; }
+function p27AlvoTab(B,R){ const bb=p27Brl, A=p27Alvo(B,R,false), C=B.fix.cmo?p27Alvo(B,R,true):null, temC=!!B.fix.cmo, H={rec:B.rec, mc:B.mc, L:B.res, v:Object.assign({cv:B.cv,co:B.co,dv:B.dv,novas:0},B.fix)}, cols=[H].concat(temC?[C]:[],[A]); if(!A) return '';
+  const lin=(l,f,st)=>`<tr${st?` style="${st}"`:''}><td class="cell-main">${l}</td>${cols.map((o,i)=>{ if(!o) return '<td class="r">Não atinge</td>'; const v=f(o); return `<td class="r ${v<0?'neg-t':''}${i?'':' p27-base'}">${bb(v)}<div class="cell-sub">${pct(o.rec?v/o.rec:0)}</div></td>`; }).join('')}</tr>`;
+  const cr=o=>{ const g=B.rec?o.rec/B.rec-1:0; return `<b>${p27Num(Math.abs(g)*100,1)}% ${g>=0?'acima':'abaixo'}</b> de hoje`; }, MO='mão de obra', L=A.L;
+  return `<div class="p27-box p27-alvo" style="margin-top:16px"><h3>Do lucro ao faturamento: como fica o mês para ${L>0?`lucrar ${bb(L)}`:'empatar'}</h3>
+    <div class="tscroll"><table class="t"><thead><tr><th>Por mês</th><th class="r p27-base">Hoje<div class="cell-sub" style="text-transform:none;letter-spacing:0">${horaPeriodo(B.ms)}</div></th>${temC?'<th class="r">Mão de obra no % das vendas<div class="cell-sub" style="text-transform:none;letter-spacing:0">a equipe cresce com o faturamento</div></th>':''}<th class="r">Com a mesma equipe<div class="cell-sub" style="text-transform:none;letter-spacing:0">mão de obra em R$, no valor de 2027</div></th></tr></thead><tbody>
+      ${lin('Faturamento necessário',o=>o.rec,'background:var(--surface);font-weight:600')}${lin('(−) Custos variáveis · insumos',o=>o.v.cv)}${lin('(−) Custos variáveis · outros custos',o=>o.v.co)}${cols.some(o=>o&&o.v.dv)?lin('(−) Deduções da receita',o=>o.v.dv):''}
+      ${lin('(=) Margem de contribuição',o=>o.mc,'background:var(--accent-soft)')}${P27_FIX.filter(f=>B.fix[f.k]).map(f=>lin('(−) '+f.t,o=>o.v[f.k])).join('')}${A.v.novas?lin('(−) Novas despesas fixas',o=>o.v.novas):''}
+      ${lin('(=) Lucro operacional',o=>o.L,'background:var(--accent-soft);font-weight:600')}
+    </tbody></table></div>
+    <p class="note">${temC?(C?`<b>Mão de obra no % das vendas:</b> (${bb(C.fixo)} de despesas + ${bb(L)} de lucro) ÷ (${pct(C.mcP)} de margem − ${pct(C.moP)} de ${MO}) = ${bb(C.rec)}, ${cr(C)}. Os ${pct(C.moP)} são o peso da ${MO} no faturamento de hoje, já com o reajuste dos salários.`:`<b>Mão de obra no % das vendas:</b> não atinge. A ${MO} consome toda a margem, e nenhum faturamento chega a esse lucro.`)+'<br>':''}<b>Mesma equipe:</b> (${bb(A.fixo)} de ${MO} e despesas + ${bb(L)} de lucro) ÷ ${pct(A.mcP)} de margem = ${bb(A.rec)}, ${cr(A)}. Só vale se a equipe atual der conta de todo esse serviço.<br>Os custos variáveis seguem o % das premissas. As demais despesas ficam no valor médio de 2027 e pesam menos quando a venda cresce.${B.res<=0?` Se todas as despesas mantivessem o % de hoje, não haveria lucro com nenhum faturamento, porque hoje os gastos somam ${pct(B.rec?1-B.res/B.rec:0)} do que se fatura.`:''}</p></div>`; }
 function vPlan27(){
   /* Dez/2026: as linhas de percentual mudaram de conteúdo; percentuais digitados antes disso voltam ao calculado */
   if(P27.regra!==3){ P27.cvMeta=null; P27.coMeta=null; if(P27.regra!==2) P27.dvMeta=null; P27.regra=3; }
@@ -1734,9 +1754,8 @@ function vPlan27(){
       ${row('(=) Resultado operacional',m=>mcM(m)-cfM(m),RS,true,'rec,cv,co,dv,'+FB)}
     </tbody></table></div>
     <p class="note">Ficam fora: receitas financeiras, parcelamentos e outras contas não operacionais, distribuição de lucros, provisões e contas "fora do ponto de equilíbrio". O resultado aqui é o <b>operacional</b>. A <b>mão de obra (CMO)</b> é a da equipe da oficina, com horas extras e rescisões, o mesmo total do quadro "De onde vem cada custo"; por isso não está somada nas despesas fixas-variáveis nem nas variáveis. As compras de imobilizado entram conforme a classificação no Plano de contas, como no módulo Ponto de equilíbrio.</p></div>`;
-  const lucro=(()=>{ const cfm=t.cf/12, mcp=mc1(R.out[11].mcP); if(!(mcp>0)) return '<p class="note">Margem de contribuição zero ou negativa: ajuste os percentuais variáveis.</p>';
-    const nec=(cfm+(+P27.lucroMeta||0))/mcp, g=B.rec?nec/B.rec-1:0;
-    return `<p style="margin:10px 0 0">Faturamento necessário: <b class="p27-big">${bb(nec)}</b>/mês</p><p class="note">= (custos fixos e despesas médios de 2027 ${bb(cfm)} + lucro ${bb(+P27.lucroMeta||0)}) ÷ margem de contribuição ${pct(mcp)}. É <b>${g>=0?p27Num(g*100,1)+'% acima':p27Num(-g*100,1)+'% abaixo'}</b> da média atual de vendas. O lucro de ${bb(+P27.lucroMeta||0)} representa <b>${pct(nec?(+P27.lucroMeta||0)/nec:0)}</b> desse faturamento.</p>`; })();
+  const lucro=(()=>{ const A=p27Alvo(B,R,false), C=B.fix.cmo?p27Alvo(B,R,true):A; if(!A) return '<p class="note">Margem de contribuição zero ou negativa: ajuste os percentuais variáveis.</p>'; const g=C&&B.rec?C.rec/B.rec-1:0, eq=B.fix.cmo?`Se a mesma equipe der conta de tudo, bastam ${bb(A.rec)}.`:'';
+    return C?`<p style="margin:10px 0 0">Faturamento necessário: <b class="p27-big">${bb(C.rec)}</b>/mês</p><p class="note">${B.fix.cmo?'Com a mão de obra acompanhando as vendas. ':''}É <b>${g>=0?p27Num(g*100,1)+'% acima':p27Num(-g*100,1)+'% abaixo'}</b> da média atual de vendas, e o lucro representa <b>${pct(C.rec?C.L/C.rec:0)}</b> desse faturamento. ${eq} A conta e cada custo estão no quadro abaixo.</p>`:`<p class="note">Com a mão de obra no % de hoje, esse lucro não é atingível com nenhum faturamento: ela consome toda a margem. ${eq}</p>`; })();
   const s2=`<div class="card"><div class="card-h"><h2>2 · Premissas para 2027</h2><span class="hint">Altere os campos: a projeção se atualiza na hora</span></div>
     <div class="p27-g2">
       <div class="p27-box"><h3>Vendas</h3><p class="note" style="margin:0 0 8px">Faturamento médio da base: <b>${bb(B.rec)}/mês</b> · ${bb(anual)} em 12 meses.</p>
@@ -1746,6 +1765,7 @@ function vPlan27(){
         <p class="note">${P27.rampa==='gradual'?`As vendas sobem um pouco a cada mês: começam perto de ${bb(B.rec*(1+2*P27.cresc/100/13))} em janeiro e chegam a ${bb(B.rec*(1+24*P27.cresc/100/13))} em dezembro. No ano, o total fica ${p27Num(P27.cresc,1)}% acima da base.`:`Todos os meses de 2027 ficam ${p27Num(P27.cresc,1)}% acima da média da base: ${bb(B.rec*(1+P27.cresc/100))}/mês.`}</p></div>
       <div class="p27-box"><h3>Lucro desejado</h3><div class="row" style="gap:10px;align-items:center;flex-wrap:wrap"><span>Lucro operacional desejado por mês:</span><span class="p27-rs"><i>R$</i>${inp('lucroMeta',p27Num(P27.lucroMeta,2),140)}</span></div>${lucro}</div>
     </div>
+    ${p27AlvoTab(B,R)}
     <div class="tscroll" style="margin-top:14px"><table class="t p27-prem"><thead><tr><th>Estrutura de custos</th><th class="r">Base (média/mês)</th><th class="r">% fat.</th><th>Premissa 2027</th><th class="r">2027 (média/mês)</th><th class="r">% fat.</th></tr></thead><tbody>
       <tr style="${HL}"><td class="cell-main">Faturamento</td><td class="r">${bb(B.rec)}</td><td class="r">100,0%</td><td>+ ${p27Num(P27.cresc,1)}% no ano</td><td class="r">${bb(t.rec/12)}</td><td class="r">100,0%</td></tr>
       <tr><td><b>Custos variáveis · insumos</b><div class="cell-sub">Tintas, materiais, peças e variação de estoque.</div>${det(B.contas.cv,'cv')}</td><td class="r">${bb(B.cv)}</td><td class="r">${pct(B.cvP)}</td><td>${inp('cvMeta',p27Num(P27.cvMeta!==null?P27.cvMeta:B.cvP*100,1),80)} % do faturamento</td><td class="r">${bb(t.cv/12)}</td><td class="r">${pct(R.cvP)}</td></tr>
