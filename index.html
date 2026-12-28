@@ -498,6 +498,25 @@ td .pk-btn{gap:7px;padding:8px 9px}
 .hr-dif{margin-top:12px;font-size:13px;color:var(--muted)}.hr-dif summary{cursor:pointer;color:var(--accent);font-weight:600}.hr-dif p{margin:6px 0 0;max-width:92ch;line-height:1.5}
 .hr-tres{grid-template-columns:repeat(3,minmax(0,1fr))}
 @media (max-width:760px){.hr-conta.hr-tres{grid-template-columns:1fr}.hr-conta{grid-template-columns:repeat(2,minmax(0,1fr))}.hr-conta b{font-size:19px}.hr-sim{grid-template-columns:1fr}.hr-ln{grid-template-columns:minmax(0,1fr) auto;gap:4px 10px}.hr-ln .hr-bs{grid-column:1/-1;grid-row:2}}
+/* Simulador 2027 */
+:root{--sm-1:#3b78c2;--sm-2:#c9701f;--sm-3:#8a76c9;--sm-4:#1e8a55}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--sm-1:#4f8bd6;--sm-2:#cf7a30;--sm-3:#9583d6;--sm-4:#2f9e68}}
+:root[data-theme="dark"]{--sm-1:#4f8bd6;--sm-2:#cf7a30;--sm-3:#9583d6;--sm-4:#2f9e68}
+.sm-prem{display:flex;gap:12px 28px;flex-wrap:wrap;align-items:flex-end;margin-top:14px}.sm-prem .f{display:block}.sm-prem .f>span,.sm-prem .f>label{display:block;font-size:12.5px;color:var(--muted);font-weight:500;margin-bottom:5px}.sm-prem .row{gap:8px;align-items:center;flex-wrap:wrap}
+.sm-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}
+.sm-cd{all:unset;box-sizing:border-box;cursor:pointer;border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:var(--surface);min-width:0}
+.sm-cd:hover{border-color:var(--accent)}.sm-cd:focus-visible{outline:2px solid var(--accent);outline-offset:2px}.sm-cd[aria-pressed="true"]{border:2px solid var(--accent);padding:11px 13px;background:var(--accent-soft)}
+div.sm-cd{cursor:default;background:var(--surface-2)}div.sm-cd:hover{border-color:var(--line)}
+.sm-cd strong{display:block;font-size:14.5px;line-height:1.25;min-height:2.5em}.sm-cd small{display:block;font-size:12px;color:var(--muted);margin-top:6px}.sm-cd b{display:block;font-family:var(--f-num);font-size:22px;font-weight:500;white-space:nowrap}.sm-cd span{display:block;font-size:12.5px;color:var(--muted)}
+.sm-ctl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 28px;margin-top:14px}.sm-ctl label{display:block;font-weight:600;font-size:13.5px}.sm-ctl .sm-l{display:flex;justify-content:space-between;gap:10px;align-items:baseline}.sm-ctl output{font-family:var(--f-num);font-weight:500;white-space:nowrap}
+.sm-ctl input[type=range]{width:100%;accent-color:var(--accent);height:26px;margin:2px 0 0;display:block}.sm-ctl .cell-sub{font-weight:400}
+.sm-t td,.sm-t th{vertical-align:top!important}.sm-t th{white-space:normal!important}.sm-t th.r{min-width:150px}.sm-t .cell-sub{font-family:var(--f-body);font-size:11.5px;white-space:normal}.sm-t .cell-sub.sm-cta{font-family:var(--f-num);font-size:11px;white-space:nowrap}.sm-t tr.sm-s td:first-child{padding-left:24px}.sm-t tr.sm-s td{padding-top:5px;padding-bottom:5px}
+.sm-bars{display:grid;gap:12px;margin-top:10px}.sm-bl{display:grid;grid-template-columns:190px minmax(0,1fr) 130px;gap:12px;align-items:center;font-size:13.5px}.sm-bl>b{font-weight:600;line-height:1.25}.sm-bar{display:flex;gap:2px;position:relative;height:30px}.sm-bar i{display:grid;place-items:center;min-width:0;overflow:hidden;font:500 12px var(--f-num);color:#fff;font-style:normal;border-radius:3px}.sm-bar u{position:absolute;top:-4px;bottom:-4px;width:0;border-left:2px dashed var(--ink)}.sm-bl>span{text-align:right;font-family:var(--f-num);font-size:13px}
+.sm-ler{margin:0;padding-left:18px}.sm-ler li{font-size:15px;line-height:1.55;margin-bottom:8px;max-width:92ch}
+@media (max-width:760px){.sm-ctl{grid-template-columns:minmax(0,1fr)}.sm-bl{grid-template-columns:minmax(0,1fr) auto}.sm-bl .sm-bar{grid-column:1/-1;grid-row:2}.sm-t th:first-child,.sm-t td:first-child{position:sticky;left:0;background:var(--surface);z-index:1;min-width:150px}.sm-cd strong{min-height:0}}
+#simR{display:contents}.sm-tit{display:none}
+:root[data-theme="dark"] .sm-t .p27-base{background:#2a2614!important}@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .sm-t .p27-base{background:#2a2614!important}}
+@media print{.sm-np{display:none!important}.sm-tit{display:block;margin-bottom:10px}.sm-tit p{margin:2px 0 0;color:var(--muted)}#simR{display:block}#simR>.card{margin:0 0 14px}#simR>.sm-pg{break-before:page}.sm-t td{padding:4px 8px!important}.sm-ler li{max-width:none}#view>.card.sm-c{break-before:auto!important}.sm-cd[aria-pressed="true"]{border:1px solid var(--line)!important;padding:12px 14px!important;background:var(--surface)!important}.sm-cards{grid-template-columns:repeat(4,1fr)!important}.sm-bl{break-inside:avoid}}
 .p27-base{background:#fff8e6!important}
 .p27-ver{all:unset;cursor:pointer;color:var(--accent);font-size:12px;margin-top:3px;display:inline-block}.p27-ver:hover{text-decoration:underline}
 .p27-off{opacity:.45}
@@ -606,6 +625,7 @@ select.p27-in{font-family:inherit;text-align:left}
         <button data-go="custeio">Custeio por setor</button>
         <button data-go="dre">DRE</button>
         <button data-go="plan27">Planejamento 2027</button>
+        <button data-go="sim27">Simulador 2027</button>
       </nav>
       <div class="nav-sec">Relatórios</div>
       <nav class="nav">
@@ -945,7 +965,7 @@ function csv(linhas){ return '﻿'+linhas.map(r=>r.map(v=>{ v=typeof v==='number
 
 /* ---------- Usuários e permissões ---------- */
 const MODS=[['painel','Dashboard',['painel'],'Geral'],['orcamentos','Orçamentos',['orcamentos'],'Comercial'],
-  ['pagar','Contas a pagar',['pagar'],'Financeiro'],['receber','Contas a receber',['receber'],'Financeiro'],['fluxo','Fluxo de caixa',['fluxo'],'Financeiro'],['pe','Ponto de equilíbrio, fixas × variáveis, despesas por grupo e planejamento',['pe','fixvar','plan27','rel_despesas'],'Financeiro'],['custeio','Custeio por setor',['custeio'],'Financeiro'],['dre','DRE',['dre'],'Financeiro'],
+  ['pagar','Contas a pagar',['pagar'],'Financeiro'],['receber','Contas a receber',['receber'],'Financeiro'],['fluxo','Fluxo de caixa',['fluxo'],'Financeiro'],['pe','Ponto de equilíbrio, fixas × variáveis, despesas por grupo e planejamento',['pe','fixvar','plan27','sim27','rel_despesas'],'Financeiro'],['custeio','Custeio por setor',['custeio'],'Financeiro'],['dre','DRE',['dre'],'Financeiro'],
   ['rel_pagar','Contas a pagar',['rel_pagar','rel_itens','rel_categoria','rel_fornecedor'],'Relatórios'],['rel_receber','Contas a receber',['rel_receber'],'Relatórios'],['rel_formas','Formas de recebimento',['rel_formas'],'Relatórios'],
   ['fornecedores','Fornecedores',['fornecedores'],'Cadastros'],['clientes','Clientes',['clientes'],'Cadastros'],['insumos','Insumos (itens)',['insumos'],'Cadastros'],['bancos','Contas bancárias',['bancos'],'Cadastros'],
   ['formas','Formas de pagamento/recebimento',['formas'],'Cadastros'],['plano','Plano de contas e categorias',['cat_insumos','cat_op','cat_nop','plano'],'Cadastros'],
@@ -984,7 +1004,7 @@ function sairSistema(msg){ try{ if(msg) sessionStorage.setItem('truckcar.erp.msg
 const VIEWS={
   painel:{t:'Dashboard',r:vPainel}, orcamentos:{t:'Orçamentos',r:vOrcModulo}, pagar:{t:'Contas a pagar',r:()=>vLanc('P')}, receber:{t:'Contas a receber',r:()=>vLanc('R')},
   fluxo:{t:'Fluxo de caixa',r:vFluxo}, dre:{t:'DRE',r:vDRE}, insumos:{t:'Insumos',r:vInsumos}, rel_itens:{t:'Compras por item',r:vRelItens},
-  rel_categoria:{t:'Compras por categoria',r:vRelCategoria}, fixvar:{t:'Despesas fixas × variáveis',r:vFixVar}, rel_pagar:{t:'Relatório de contas a pagar',r:()=>vRelLanc('P')}, rel_receber:{t:'Relatório de contas a receber',r:()=>vRelLanc('R')}, rel_fornecedor:{t:'Compras por fornecedor',r:vRelFornecedor}, rel_formas:{t:'Formas de recebimento',r:vRelFormas}, rel_despesas:{t:'Despesas por grupo',r:vRelDespesas}, pe:{t:'Ponto de equilíbrio',r:vPE}, plan27:{t:'Planejamento 2027',r:vPlan27}, custeio:{t:'Custeio por setor',r:vCusteio},
+  rel_categoria:{t:'Compras por categoria',r:vRelCategoria}, fixvar:{t:'Despesas fixas × variáveis',r:vFixVar}, rel_pagar:{t:'Relatório de contas a pagar',r:()=>vRelLanc('P')}, rel_receber:{t:'Relatório de contas a receber',r:()=>vRelLanc('R')}, rel_fornecedor:{t:'Compras por fornecedor',r:vRelFornecedor}, rel_formas:{t:'Formas de recebimento',r:vRelFormas}, rel_despesas:{t:'Despesas por grupo',r:vRelDespesas}, pe:{t:'Ponto de equilíbrio',r:vPE}, plan27:{t:'Planejamento 2027',r:vPlan27}, sim27:{t:'Simulador 2027',r:vSim27}, custeio:{t:'Custeio por setor',r:vCusteio},
   fornecedores:{t:'Fornecedores',r:()=>vPessoas('fornecedores')}, clientes:{t:'Clientes',r:()=>vPessoas('clientes')}, bancos:{t:'Contas bancárias',r:vBancos}, formas:{t:'Formas de pagamento/recebimento',r:vFormas},
   cat_insumos:{t:'Categorias de insumos',r:()=>vPlano('insumos')}, cat_op:{t:'Despesas operacionais',r:()=>vPlano('op')}, cat_nop:{t:'Despesas não operacionais',r:()=>vPlano('nop')}, plano:{t:'Plano de contas',r:()=>vPlano('todos')},
   config:{t:'Configurações',r:vConfig}, usuarios:{t:'Usuários e permissões',r:vUsuarios}
@@ -1787,6 +1807,118 @@ ACT.p27Print=()=>{ const st=document.createElement('style'); st.textContent=P27_
   window.addEventListener('afterprint',fim,{once:true});
   try{ window.print(); }catch(e){ window.removeEventListener('afterprint',fim); fim(); toast('Não foi possível abrir a impressão.'); } };
 CHG.p27=el=>{ const k=el.dataset.k, n=parseNum(el.value); if(k.includes('.')){ const [o,c]=k.split('.'); P27[o][c]=n; } else P27[k]=n; p27Salvar(); render(); };
+
+/* ======================= SIMULADOR 2027 =======================
+   Cenários lado a lado, em média por mês de 2027, a partir da mesma base do Planejamento 2027 (P27.sel).
+   Só análise: não altera lançamentos, Planejamento, Custeio nem orçamentos. Fica em P27.sim.
+   Mão de obra (CMO) = o custo 2 do quadro da hora: equipe da oficina com encargos, 13º e férias, horas extras e rescisões. Pró-labore, terceirizados e quem é de outra área ficam nas demais despesas.
+   Cada linha é arredondada em centavos e os totais somam as linhas, para a conta escrita na tela dar o valor exibido. */
+const SIM_PADRAO=()=>({ver:1, sel:0, per:'mes', lucro:10, sal:6, salMes:5, dv:null, contas:true, cen:[
+  {nome:'Mesma estrutura de hoje', cresc:20, eq:100, bas:0, ext:0, resc:0, mat:0, dem:0, novas:0},
+  {nome:'Menos horas extras e rescisões', cresc:20, eq:100, bas:0, ext:50, resc:50, mat:0, dem:0, novas:0},
+  {nome:'Equipe mais produtiva', cresc:20, eq:50, bas:0, ext:70, resc:70, mat:0, dem:0, novas:0}]});
+const SIM_CTL=[
+  ['cresc','Crescimento do faturamento',-20,60,1,'Sobre a média da base'],
+  ['eq','Quanto a mão de obra acompanha as vendas',0,100,5,'100%: cresce junto, mantém o peso de hoje. 0%: a mesma equipe dá conta de tudo'],
+  ['ext','Reduzir horas extras',0,100,5,'Sobre o que seriam com o crescimento'],
+  ['resc','Reduzir rescisões',0,100,5,'Menos troca de funcionários'],
+  ['bas','Reduzir salários e encargos',0,50,1,'Equipe menor ou melhor distribuída; vale também para 13º e férias'],
+  ['mat','Economizar em materiais',0,30,1,'Compra melhor e menos desperdício de tintas e insumos'],
+  ['dem','Reduzir as demais despesas',0,30,1,'Pró-labore, aluguel, administrativas, imobilizado e outras'],
+  ['novas','Novas despesas por mês',0,15000,250,'Contratação, marketing ou equipamento para sustentar o crescimento']];
+const SIM_MO=[['bas','Salários e encargos'],['pont','13º salário e férias'],['ext','Horas extras'],['resc','Rescisões']];
+const simR2=v=>Math.round((v+Number.EPSILON*Math.sign(v))*100)/100, simF=v=>Math.round(v*1e4)/1e4;
+const simFx=v=>v.toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:4});
+const simCfg=()=>{ if(!P27.sim||P27.sim.ver!==1||!Array.isArray(P27.sim.cen)||!P27.sim.cen.length) P27.sim=SIM_PADRAO(); if(!P27.sim.cen[P27.sim.sel]) P27.sim.sel=0; return P27.sim; };
+/* O reajuste começa num mês: em média no ano vale só a parte dos meses em que existe */
+const simReaj=(p,mes)=>simF(1+(+p||0)/100*(13-(+mes||1))/12);
+function simBase(){ const M=p27Dados(); delete M.__est; const B=p27Base(M); if(!B) return null;
+  const IX=IDX(), T=tratPE(), n=B.n, mo={bas:0,pont:0,ext:0,resc:0}, moK={}, gk={};
+  B.ms.forEach(ym=>{ const H=horaHoras(ym), D=equipeDados(ym); mo.bas+=(H.mo.bas+H.mo.enc)/n; mo.pont+=H.mo.pont/n; mo.ext+=H.mo.ext/n; mo.resc+=H.mo.resc/n;
+    const tira=x=>{ const i=IX[x.contaId]; if(!i) return; const c=classeDe(i.c,i.g); if(T[c]!=='F') return; const k=P27_FIX.some(f=>f.k===c)?c:'fixa'; moK[i.g.nome+'|'+k]=(moK[i.g.nome+'|'+k]||0)+x.valor/n; };
+    D.fs.filter(f=>!horaFora(f.k)).forEach(f=>f.its[2].forEach(tira)); D.encIts[2].filter(x=>!horaFora(x.l.pessoaId||'')).forEach(tira);
+    P27_FIX.forEach(f=>(M[ym].itens[f.k]||[]).forEach(x=>{ const k=IX[x.contaId].g.nome+'|'+f.k; gk[k]=(gk[k]||0)+x.valor/n; })); });
+  const dem=Object.entries(gk).map(([k,v])=>{ const [g,c]=k.split('|'); return {g:/PESSOAL/.test(norm(g))?'Pessoal fora da oficina':g, c, v:simR2(v-(moK[k]||0))}; }).filter(x=>Math.abs(x.v)>0.004);
+  SIM_MO.forEach(([k])=>mo[k]=simR2(mo[k]));
+  /* centavo de arredondamento na maior linha, para o total de hoje ser o mesmo do Planejamento 2027 */
+  const dif=simR2(simR2(B.cf)-Object.values(mo).reduce((s,v)=>s+v,0)-dem.reduce((s,x)=>s+x.v,0)); if(dif&&dem.length){ const m=dem.reduce((p,x)=>x.v>p.v?x:p); m.v=simR2(m.v+dif); }
+  return {B, ms:B.ms, n, rec:simR2(B.rec), cv:simR2(B.cv), co:simR2(B.co), dv:simR2(B.dv), mo, dem}; }
+/* c=null: hoje, sem nenhuma mudança */
+function simCalc(b,c,G){ const z=c||{cresc:0,eq:0,bas:0,ext:0,resc:0,mat:0,dem:0,novas:0}, f=simF(1+z.cresc/100), fe=simF(1+z.cresc/100*z.eq/100), rj=c?simReaj(G.sal,G.salMes):1, o={f,fe,rj};
+  o.rec=simR2(b.rec*f); o.cv=simR2(b.cv*f*(1-z.mat/100)); o.co=simR2(b.co*f); o.dv=c&&G.dv!==null?simR2(o.rec*G.dv/100):simR2(b.dv*f); o.mc=simR2(o.rec-o.cv-o.co-o.dv);
+  o.mo={}; SIM_MO.forEach(([k])=>{ o.mo[k]=simR2(b.mo[k]*fe*rj*(1-(k==='pont'?z.bas:z[k])/100)); }); o.cmo=simR2(Object.values(o.mo).reduce((a,v)=>a+v,0));
+  o.g={}; o.dem0=0; let d1=0; b.dem.forEach(x=>{ const v=x.v*(c?simReaj(P27.reaj[x.c],P27.reajMes[x.c]):1); o.dem0+=x.v; d1+=v; o.g[x.g]=(o.g[x.g]||0)+v*(1-z.dem/100); }); o.dem0=simR2(o.dem0); o.demR=simR2(d1-o.dem0); Object.keys(o.g).forEach(k=>o.g[k]=simR2(o.g[k]));
+  o.dem=simR2((o.dem0+o.demR)*(1-z.dem/100)); o.novas=simR2(+z.novas||0); o.cf=simR2(o.cmo+o.dem+o.novas); o.res=simR2(o.mc-o.cf); o.mcP=o.rec?o.mc/o.rec:0; o.pe=pontoEq(o.cf,o.mcP); o.teto=simR2(o.mc-o.dem-o.novas-simR2(o.rec*(+G.lucro||0)/100)); return o; }
+const simVal=(k,v)=>k==='novas'?brl(v):(k==='cresc'&&v>0?'+':'')+p27Num(v)+'%';
+const simNeg=v=>`<span class="${v<0?'neg-t':''}">${brl(v)}</span>`;
+function simCards(b,G){ const h=simCalc(b,null,G), cd=(t,o,i)=>{ const at=i===null?'<div class="sm-cd">':`<button type="button" class="sm-cd" data-act="simSel" data-i="${i}" aria-pressed="${G.sel===i}">`;
+    return `${at}<strong>${t}</strong><small>EBITDA por mês</small><b class="${o.res<0?'neg-t':''}">${brl(o.res)}</b><span>${pct(o.rec?o.res/o.rec:0)} do faturamento</span><small>Mão de obra (CMO)</small><span>${brl(o.cmo)} · <b style="display:inline;font-size:13px">${pct(o.rec?o.cmo/o.rec:0)}</b></span>${i===null?'</div>':'</button>'}`; };
+  return `<div class="sm-cards">${cd('Hoje',h,null)}${G.cen.map((c,i)=>cd(`${i+1}. ${esc(c.nome)}`,simCalc(b,c,G),i)).join('')}</div>`; }
+function simTabela(b,G){ const an=G.per==='ano', q=an?12:1, C=[null,...G.cen], O=C.map(c=>simCalc(b,c,G)), H=O[0], x=fmoney, ct=G.contas&&!an;
+  const cut=p=>p?` × ${simFx(1-p/100)}`:'', cel=(v,o,sub,p)=>`${simNeg(simR2(v*q))}${p?`<div class="cell-sub">${pct(o.rec?v/o.rec:0)}</div>`:''}${ct&&sub?`<div class="cell-sub sm-cta">${sub}</div>`:''}`;
+  const lin=(t,d,f,sub,o={})=>`<tr${o.st?` style="${o.st}"`:''}${o.s?' class="sm-s"':''}><td${o.s?'':' class="cell-main"'}>${t}${d?`<div class="cell-sub" style="font-weight:400">${d}</div>`:''}</td>${O.map((r,i)=>`<td class="r${i?'':' p27-base'}">${cel(f(r),r,i&&sub?sub(r,C[i]):'',!o.np)}</td>`).join('')}</tr>`;
+  const raw=(t,d,f,st)=>`<tr${st?` style="${st}"`:''}><td class="cell-main">${t}${d?`<div class="cell-sub" style="font-weight:400">${d}</div>`:''}</td>${O.map((r,i)=>`<td class="r${i?'':' p27-base'}">${f(r,i)}</td>`).join('')}</tr>`;
+  const HL='background:var(--surface-2)', MC='background:var(--accent-soft)', gs=Object.keys(H.g).sort((a,c)=>H.g[c]-H.g[a]), reajG=r=>r.demR?(r.demR>0?' + ':' − ')+x(Math.abs(r.demR)):'';
+  return `<div class="tscroll"><table class="t sm-t"><thead><tr><th>${an?'Total em 12 meses':'Média por mês'}</th><th class="r p27-base">Hoje<div class="cell-sub" style="text-transform:none;letter-spacing:0">${horaPeriodo(b.ms)}</div></th>${G.cen.map((c,i)=>`<th class="r">${i+1}. ${esc(c.nome)}</th>`).join('')}</tr></thead><tbody>
+    ${lin('Faturamento','',r=>r.rec,r=>`${x(b.rec)} × ${simFx(r.f)}`,{st:HL,np:1})}
+    ${lin('(−) Custos variáveis · insumos','tintas, materiais e peças',r=>r.cv,(r,c)=>`${x(b.cv)} × ${simFx(r.f)}${cut(c.mat)}`)}
+    ${lin('(−) Custos variáveis · outros','cartão, antecipação, frete e motoboy',r=>r.co,r=>`${x(b.co)} × ${simFx(r.f)}`)}
+    ${O.some(r=>r.dv)?lin('(−) Deduções da receita','impostos sobre a venda e perdas',r=>r.dv,r=>G.dv!==null?`${x(r.rec)} × ${p27Num(G.dv,2)}%`:`${x(b.dv)} × ${simFx(r.f)}`):''}
+    ${lin('(=) Margem de contribuição','',r=>r.mc,null,{st:MC})}
+    ${lin('(−) Mão de obra (CMO)','equipe da oficina: soma das quatro linhas abaixo',r=>r.cmo,null,{st:HL})}
+    ${SIM_MO.map(([k,t])=>lin(t,'',r=>r.mo[k],(r,c)=>`${x(b.mo[k])}${r.fe!==1?` × ${simFx(r.fe)}`:''}${r.rj!==1?` × ${simFx(r.rj)}`:''}${cut(k==='pont'?c.bas:c[k])}`,{s:1})).join('')}
+    ${lin('(−) Demais despesas',`pró-labore, aluguel, administrativas e outras<br><button type="button" class="p27-ver sm-np" data-act="simDem" aria-expanded="${!!F.simDem}">${F.simDem?'Esconder os grupos':`Ver os ${gs.length} grupos`}</button>`,r=>r.dem,(r,c)=>c.dem?`(${x(r.dem0)}${reajG(r)}) × ${simFx(1-c.dem/100)}`:`${x(r.dem0)}${reajG(r)}`)}
+    ${F.simDem?gs.map(g=>lin(esc(g),'',r=>r.g[g]||0,null,{s:1})).join(''):''}
+    ${O.some(r=>r.novas)?lin('(−) Novas despesas','',r=>r.novas):''}
+    ${lin('(=) EBITDA (resultado operacional)','margem − mão de obra − demais despesas',r=>r.res,null,{st:'background:var(--accent-soft);font-weight:600'})}
+    ${raw('Diferença para hoje','',(r,i)=>i?simNeg(simR2((r.res-H.res)*q)):'—')}
+    ${raw('Ponto de equilíbrio','quanto faturar para empatar com essa estrutura',r=>r.pe===null?'Não atinge':brl(simR2(r.pe)*q)+`<div class="cell-sub">${r.rec>=r.pe?'folga':'faltam'} ${brl(Math.abs(r.rec-r.pe)*q)}</div>`)}
+    ${raw(`CMO máximo para lucrar ${p27Num(+G.lucro||0,1)}%`,'margem − demais despesas − lucro desejado',r=>r.teto<=0?'Não atinge':`${brl(simR2(r.teto)*q)}<div class="cell-sub">${pct(r.rec?r.teto/r.rec:0)} · ${r.cmo>r.teto?`baixar mais ${brl((r.cmo-r.teto)*q)}`:'já cabe'}</div>`)}
+  </tbody></table></div>${ct?`<p class="note">A letra pequena é a conta de cada valor. 1,20 quer dizer 20% a mais; 0,50, metade.${O[1].rj!==1?` O ${simFx(O[1].rj)} é o reajuste de ${p27Num(+G.sal,1)}% a partir de ${MESES[G.salMes-1].toLowerCase()}, em média no ano (${13-G.salMes} de 12 meses).`:''}${O[1].demR?` Nas demais despesas, os ${x(O[1].demR)} são os reajustes do Planejamento 2027.`:''}</p>`:''}`; }
+function simBarras(b,G){ const L=[['Hoje',simCalc(b,null,G)],...G.cen.map((c,i)=>[`${i+1}. ${esc(c.nome)}`,simCalc(b,c,G)])].map(([t,o])=>{ const p=v=>o.rec?v/o.rec*100:0; return {t, res:p(o.res), s:[['Custos da venda',p(o.rec-o.mc),'--sm-1'],['Mão de obra (CMO)',p(o.cmo),'--sm-2'],['Demais despesas',p(o.dem+o.novas),'--sm-3'],['Sobra (EBITDA)',Math.max(0,p(o.res)),'--sm-4']]}; });
+  const mx=Math.max(100,...L.map(l=>l.s.reduce((a,x)=>a+x[1],0)));
+  return `<div class="p27-leg">${L[0].s.map(x=>`<span><i style="background:var(${x[2]})"></i>${x[0]}</span>`).join('')}<span><i class="dash" style="border-color:var(--ink)"></i>R$ 100 faturados</span></div>
+    <div class="sm-bars">${L.map(l=>`<div class="sm-bl"><b>${l.t}</b><div class="sm-bar" role="img" aria-label="${l.s.map(x=>x[0]+' '+p27Num(x[1],1)).join(', ')}">${l.s.filter(x=>x[1]>0).map(x=>`<i style="flex:0 0 calc(${(x[1]/mx*100).toFixed(3)}% - 2px);background:var(${x[2]})" title="${x[0]}: R$ ${p27Num(x[1],2)} de cada R$ 100">${x[1]/mx>0.045?p27Num(x[1],1):''}</i>`).join('')}<u style="left:${(100/mx*100).toFixed(3)}%"></u></div><span class="${l.res<0?'neg-t':''}">${l.res<0?'faltam':'sobram'} R$ ${p27Num(Math.abs(l.res),2)}</span></div>`).join('')}</div>`; }
+function simLeitura(b,G){ const H=simCalc(b,null,G), O=G.cen.map(c=>simCalc(b,c,G)), r=v=>v>=0?`sobram <b>${brl(v)}</b>`:`<b class="neg-t">faltam ${brl(-v)}</b>`, li=[`<b>Hoje:</b> de cada R$ 100 faturados, a mão de obra leva R$ ${p27Num(H.rec?H.cmo/H.rec*100:0,2)}. No fim do mês ${r(H.res)}.`];
+  O.forEach((o,i)=>{ const c=G.cen[i], a=i?O[0]:null; li.push(`<b>${i+1}. ${esc(c.nome)}:</b> ${c.cresc?`${c.cresc>0?'crescendo':'caindo'} ${p27Num(Math.abs(c.cresc))}%`:'com o faturamento de hoje'}, a mão de obra fica em ${pct(o.rec?o.cmo/o.rec:0)} do faturamento e ${r(o.res)} por mês (${brl(simR2(o.res*12))} no ano).${a?` É ${brl(Math.abs(simR2((o.res-a.res)*12)))} ${o.res>=a.res?'a mais':'a menos'} no ano do que no cenário 1.`:''}`); });
+  return `<ul class="sm-ler">${li.map(x=>`<li>${x}</li>`).join('')}</ul>`; }
+function simPainel(b,G){ const per=`<div class="chips sm-np" role="group" aria-label="Período">${[['mes','Por mês'],['ano','No ano']].map(([k,t])=>`<button type="button" data-act="simPer" data-v="${k}" aria-pressed="${G.per===k}">${t}</button>`).join('')}${G.per==='mes'?`<button type="button" data-act="simContas" aria-pressed="${!!G.contas}">Mostrar as contas</button>`:''}</div>`;
+  return `<div class="card sm-c"><div class="card-h"><h2>O que os cenários mostram</h2></div>${simLeitura(b,G)}</div><div class="card sm-c"><div class="card-h"><h2>Para onde vai cada R$ 100 faturados</h2></div>${simBarras(b,G)}</div><div class="card sm-c sm-pg"><div class="card-h"><h2>Os cenários lado a lado</h2>${per}</div>${simTabela(b,G)}</div>`; }
+let SIM_B=null;
+function vSim27(){ const G=simCfg(), M=p27Dados(); delete M.__est; const cur=hoje().slice(0,7), meses=Object.keys(M).filter(ym=>M[ym].rec>0).sort();
+  if(!meses.length) return `<div class="card">${vazio('Sem lançamentos para simular','O simulador usa as receitas e despesas lançadas por competência, como no DRE.')}</div>`;
+  const b=SIM_B=simBase(); if(!b) return `<div class="card"><p class="note">Escolha os meses que formam a base:</p><div class="chips">${meses.map(ym=>`<button type="button" data-act="p27Mes" data-v="${ym}" aria-pressed="false">${ymLbl(ym)}</button>`).join('')}</div></div>`;
+  const c=G.cen[G.sel], ab=b.ms.filter(ym=>ym>=cur), inp=(k,v,w)=>`<input class="p27-in" id="sm_${k}" data-chg="simG" data-k="${k}" inputmode="decimal" value="${v}" style="width:${w}px">`, igual=G.cen.every(x=>x.cresc===G.cen[0].cresc)?G.cen[0].cresc:null;
+  return `<div class="bar"><div class="row"><span class="note" style="margin:0">Simulação para 2027 com os números reais da Truckcar. Não altera lançamentos, planejamento nem orçamentos.</span></div><div class="row"><button class="btn" type="button" data-act="simPrint">Imprimir / PDF</button></div></div>
+  <div class="sm-tit"><h1>Simulador de cenários 2027</h1><p>${esc(S.cfg.empresa.nome||'Truckcar')} · média por mês, a partir dos números reais de ${horaPeriodo(b.ms)}</p></div>
+  <div class="card sm-c"><div class="card-h"><h2>Ponto de partida</h2><span class="hint">Média por mês de ${horaPeriodo(b.ms)}, a mesma base do Planejamento 2027</span></div>
+    <div class="chips sm-np" role="group" aria-label="Meses da base">${meses.map(ym=>`<button type="button" data-act="p27Mes" data-v="${ym}" aria-pressed="${b.ms.includes(ym)}">${ymLbl(ym)}</button>`).join('')}</div>
+    ${ab.length?`<div class="warnbox" style="margin-top:12px"><b>${horaPeriodo(ab)} ainda está em aberto e entra na média.</b> Com despesas por lançar, os cenários parecem melhores do que são. ${b.ms.length>ab.length?ab.map(ym=>`<button type="button" class="p27-ver" data-act="p27Mes" data-v="${ym}">Tirar ${ymLbl(ym)} da base</button>`).join(' '):''}</div>`:''}
+    <div class="sm-prem"><div class="f sm-np"><span>Crescimento igual para todos os cenários</span><div class="chips">${[10,20,30].map(v=>`<button type="button" data-act="simCresc" data-v="${v}" aria-pressed="${igual===v}">${v}%</button>`).join('')}</div></div>
+      <div class="f"><label for="sm_sal">Reajuste dos salários (dissídio)</label><div class="row">${inp('sal',p27Num(+G.sal,1),64)} % <select class="p27-in" data-cal="mes" data-base="1" data-chg="simG" data-k="salMes" aria-label="Mês do reajuste">${MES3.map((m,i)=>`<option value="${i+1}"${+G.salMes===i+1?' selected':''}>a partir de ${m}</option>`).join('')}</select></div></div>
+      <div class="f"><label for="sm_dv">Impostos sobre a venda e perdas</label><div class="row">${inp('dv',G.dv===null?p27Num(b.rec?b.dv/b.rec*100:0,2):p27Num(G.dv,2),72)} % do faturamento</div></div>
+      <div class="f"><label for="sm_lucro">Lucro desejado</label><div class="row">${inp('lucro',p27Num(+G.lucro,1),64)} % do faturamento</div></div></div></div>
+  <div class="card sm-c"><div class="card-h"><h2>Cenários para 2027</h2><span class="hint sm-np">Clique em um cenário para ajustar</span></div><div id="simC">${simCards(b,G)}</div>
+    <div class="sm-np"><div class="row" style="gap:10px;align-items:center;flex-wrap:wrap;margin-top:18px"><label for="sm_nome"><b>Ajustar o cenário ${G.sel+1}:</b></label><input class="p27-in" id="sm_nome" data-chg="simNome" maxlength="50" value="${esc(c.nome)}" style="width:280px;max-width:100%;text-align:left;font-family:inherit">
+      ${G.cen.length<5?'<button type="button" class="btn sm" data-act="simNovo">Copiar como novo cenário</button>':''}${G.cen.length>1?'<button type="button" class="btn sm" data-act="simTira">Tirar este cenário</button>':''}<button type="button" class="btn sm" data-act="simZera">Voltar aos cenários iniciais</button>${F.simAnt?'<button type="button" class="btn sm" data-act="simDesf">Desfazer</button>':''}</div>
+      <div class="sm-ctl">${SIM_CTL.map(([k,t,a,z,s,d])=>`<div><div class="sm-l"><label for="sm_${k}">${t}</label><output id="sm_${k}O" for="sm_${k}">${simVal(k,c[k])}</output></div><input type="range" id="sm_${k}" data-inp="simC" data-chg="simC" data-k="${k}" min="${a}" max="${z}" step="${s}" value="${c[k]}" aria-valuetext="${simVal(k,c[k])}"><div class="cell-sub">${d}</div></div>`).join('')}</div></div></div>
+  <div id="simR">${simPainel(b,G)}</div>
+  <div class="p27-ft"><a href="https://www.financeconsultoria.pro" target="_blank" rel="noopener">${P27_FINLOGO}</a><div>Simulador desenvolvido por <b>Finance Consultoria Empresarial</b> · Rogério Müller<br><a href="https://www.financeconsultoria.pro" target="_blank" rel="noopener">www.financeconsultoria.pro</a></div></div>`; }
+const simVivo=()=>{ const G=simCfg(); if(!SIM_B) return; $('#simC').innerHTML=simCards(SIM_B,G); $('#simR').innerHTML=simPainel(SIM_B,G); };
+/* Arrastar atualiza a tela; só ao soltar é que grava */
+CHG.simC=(el,e)=>{ const G=simCfg(), k=el.dataset.k; G.cen[G.sel][k]=+el.value; $(`#sm_${k}O`).textContent=simVal(k,+el.value); el.setAttribute('aria-valuetext',simVal(k,+el.value)); if(e.type==='input') simVivo(); else { p27Salvar(); const y=el.id; render(); const n=document.getElementById(y); if(n) n.focus({preventScroll:true}); } };
+CHG.simG=el=>{ const G=simCfg(), k=el.dataset.k, v=el.value.trim(); G[k]=k==='dv'&&!v?null:k==='salMes'?Math.min(12,Math.max(1,parseNum(v)||1)):Math.min(100,Math.max(k==='lucro'||k==='dv'?0:-50,parseNum(v))); p27Salvar(); render(); };
+CHG.simNome=el=>{ const G=simCfg(); G.cen[G.sel].nome=el.value.trim()||'Cenário '+(G.sel+1); p27Salvar(); render(); };
+ACT.simSel=el=>{ const i=+el.dataset.i; simCfg().sel=i; p27Salvar(); render(); const b=document.querySelector(`.sm-cd[data-i="${i}"]`); if(b) b.focus({preventScroll:true}); };
+ACT.simPer=el=>{ simCfg().per=el.dataset.v; p27Salvar(); simVivo(); };
+ACT.simContas=()=>{ const G=simCfg(); G.contas=!G.contas; p27Salvar(); simVivo(); };
+ACT.simDem=()=>{ F.simDem=!F.simDem; simVivo(); };
+ACT.simCresc=el=>{ simCfg().cen.forEach(c=>c.cresc=+el.dataset.v); p27Salvar(); render(); };
+ACT.simNovo=()=>{ const G=simCfg(); G.cen.push(Object.assign({},G.cen[G.sel],{nome:'Cenário '+(G.cen.length+1)})); G.sel=G.cen.length-1; p27Salvar(); render(); };
+ACT.simTira=()=>{ const G=simCfg(); if(G.cen.length<2) return; G.cen.splice(G.sel,1); G.sel=Math.max(0,G.sel-1); p27Salvar(); render(); };
+ACT.simZera=()=>{ F.simAnt=JSON.stringify(simCfg()); P27.sim=SIM_PADRAO(); p27Salvar(); render(); };
+ACT.simDesf=()=>{ if(!F.simAnt) return; P27.sim=JSON.parse(F.simAnt); F.simAnt=null; p27Salvar(); render(); };
+ACT.simPrint=()=>ACT.p27Print();
 
 /* ---------- Dashboard: despesas por categoria (fixas, fixas-variáveis, variáveis) ---------- */
 const QUADS=[
