@@ -1360,7 +1360,10 @@ function horaPdfHtml(){ const {com,ok,u}=HR_PDF, ab=com.filter(x=>x.st!=='ok'), 
   const rod=(n,N)=>`<footer>${P27_FINLOGO}<span>Finance Consultoria Empresarial · Rogério Müller · www.financeconsultoria.pro</span><span>${new Date().toLocaleDateString('pt-BR')} · Página ${n} de ${N}</span></footer>`;
   const p1=horaTresTab(com).replaceAll(' · clique para ver os nomes','').replace(/<button[^>]*class="hr-bt"[^>]*>([\s\S]*?)<span>([\s\S]*?)<\/span><\/button>/g,'$1<div class="cell-sub hr-cta">$2</div>');
   const res=h3('A hora se paga?')+horaConta(u)+horaLeitura(ok)+h3('O que fica de cada hora e o custo completo')+horaBarras(com), p2=h3('A hora, o faturamento e o EBITDA')+horaTabela(com)+horaSim({cf:u.cf,mc:u.mc,h:u.h,res:u.res,per:'em '+ymLbl(u.ym)});
-  const pgs=[horaPdfReais(ok)+res,p1,p2];
+  /* "De onde vem cada custo" segue o quadro 1: a mão de obra (custos 1 e 2) na mesma folha; as despesas (custo 3) na seguinte, a partir do total já somado */
+  const dv=n=>{ const d=document.createElement('div'); d.innerHTML=p1; const rs=[...d.querySelectorAll('tbody tr')], tx=r=>r.cells[0].textContent, c=rs.findIndex(r=>tx(r).startsWith('2. ')), tm=rs.findIndex(r=>tx(r).startsWith('Total da mão de obra')); rs.forEach((r,i)=>{ if(n===1?i>c:i<=c&&i!==tm) r.remove(); });
+    if(n===2) d.querySelector('.hr-h').innerHTML='De onde vem cada custo <span class="hint">continuação: da mão de obra ao custo com todas as despesas</span>'; return d.innerHTML; };
+  const reais=horaPdfReais(ok), pgs=reais?[reais+dv(1),dv(2)+res,p2]:[p1,res,p2];
   const css=[...document.querySelectorAll('link[rel="stylesheet"],style')].map(e=>e.outerHTML).join('\n'), S1='<scr'+'ipt>', S2='</scr'+'ipt>';
   return `<!doctype html><html lang="pt-BR" data-theme="light"><head><meta charset="utf-8"><title>Custo da hora trabalhada - ${emp}</title>${css}<style>
     @page{size:A4 portrait;margin:0} *{-webkit-print-color-adjust:exact;print-color-adjust:exact} html,body{margin:0;padding:0;background:#fff}
