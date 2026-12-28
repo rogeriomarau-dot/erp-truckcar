@@ -1634,17 +1634,19 @@ document.addEventListener('keydown',e=>{ const w=document.querySelector('.mp.ope
    Projeção de vendas e estrutura de custos a partir dos lançamentos reais (competência), com a mesma classificação do Plano de contas.
    As premissas ficam guardadas neste navegador (não alteram nenhum lançamento). */
 const P27_FIX=[
-  {k:'cmo', t:'Mão de obra (CMO)', d:'Equipe da produção: salários, encargos, adiantamentos.'},
+  {k:'cmo', t:'Mão de obra (CMO)', d:'Equipe da oficina: salários, encargos, 13º e férias, horas extras e rescisões.'},
   {k:'custofixo', t:'Custos fixos', d:'Custos da produção que não variam com as vendas.'},
   {k:'fixa', t:'Despesas fixas', d:'Aluguel, contador, sistemas, pró-labore: quase iguais todo mês.'},
   {k:'fixavar', t:'Despesas fixas-variáveis', d:'Energia, água, telefone: existem todo mês, mas o valor depende do uso.'},
-  {k:'variavel', t:'Despesas variáveis', d:'Manutenções, horas extras, imobilizado: oscilam sem acompanhar as vendas. Se o crescimento exigir mais, informe o reajuste.'}];
+  {k:'variavel', t:'Despesas variáveis', d:'Manutenções, terceirizados, imobilizado: oscilam sem acompanhar as vendas. Se o crescimento exigir mais, informe o reajuste.'}];
 const P27=Object.assign({sel:null, cresc:20, rampa:'gradual', cvMeta:null, coMeta:null, dvMeta:null,
   reaj:{cmo:6, custofixo:5, fixa:5, fixavar:0, variavel:0}, reajMes:{cmo:5, custofixo:1, fixa:1, fixavar:1, variavel:1}, novas:0, novasMes:1, lucroMeta:0, hPes:0}, LS.get('plan27',{}));
 const p27Salvar=()=>LS.set('plan27',P27);
 const p27Brl=n=>(n||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL',minimumFractionDigits:2,maximumFractionDigits:2});
 const p27Num=(n,d=0)=>(n||0).toLocaleString('pt-BR',{minimumFractionDigits:d,maximumFractionDigits:d});
-function p27Dados(){
+/* Mão de obra da oficina: os mesmos lançamentos do custo 2 do quadro da hora. Na projeção ela fica em linha própria, seja qual for a classe da conta, para receber o reajuste dos salários; os totais não mudam. */
+const p27MO=(l,x)=>l.tipo==='P'&&/PESSOAL/.test(norm(x.g.nome))&&!horaFora(l.pessoaId||(EQ_FUNC.test(norm(x.c.nome))?norm((nomePessoa(l)||'Sem nome').trim()):''));
+function p27Dados(porClasse){
   const T=tratPE(), M={}; const mes=ym=>M[ym]||(M[ym]={rec:0, cv:0, co:0, dv:0, fix:{}, contas:{}, itens:{}});
   const it=(m,b,l,p,v)=>{ (m.itens[b]||(m.itens[b]=[])).push({l, valor:v, contaId:p.contaId, data:l.competencia}); };
   const add=(m,g,n,v)=>{ const o=m.contas[g]||(m.contas[g]={}); o[n]=(o[n]||0)+v; };
@@ -1653,7 +1655,7 @@ function p27Dados(){
       if(g.secao==='receita'){ m.rec+=v; it(m,'rec',l,p,v); return; }
       if(['nao_op','distrib','prov','fin_rec'].includes(g.secao)) return;
       const k=classeDe(x.c,g); if(!k) return;
-      if(T[k]==='F'){ const kk=P27_FIX.some(f=>f.k===k)?k:'fixa'; m.fix[kk]=(m.fix[kk]||0)+v; add(m,kk,nome,v); it(m,kk,l,p,v); return; }
+      if(T[k]==='F'){ const kk=!porClasse&&p27MO(l,x)?'cmo':P27_FIX.some(f=>f.k===k)?k:'fixa'; m.fix[kk]=(m.fix[kk]||0)+v; add(m,kk,nome,v); it(m,kk,l,p,v); return; }
       if(k==='custovar'){ m.cv+=v; add(m,'cv',nome,v); it(m,'cv',l,p,v); } else if(k==='custoout'){ m.co+=v; add(m,'co',nome,v); it(m,'co',l,p,v); } else { m.dv+=v; add(m,'dv',nome,v); it(m,'dv',l,p,v); } }); });
   M.__est={}; Object.keys(S.ajustes||{}).forEach(ym=>{ const a=S.ajustes[ym]||{}; const e=parseNum(a.ei)-parseNum(a.ef); if(e) M.__est[ym]=e; });
   Object.keys(S.ajustes||{}).forEach(ym=>{ const a=S.ajustes[ym]||{}; const e=parseNum(a.ei)-parseNum(a.ef); if(e && M[ym]){ M[ym].cv+=e; add(M[ym],'cv','Variação de estoque (DRE)',e); } });
@@ -1731,7 +1733,7 @@ function vPlan27(){
       ${row('(=) Margem de contribuição',mcM,MC,true,'rec,cv,co,dv')}${fixL.map(f=>row('(−) '+f.t,m=>m.fix[f.k]||0,'',true,f.k)).join('')}
       ${row('(=) Resultado operacional',m=>mcM(m)-cfM(m),RS,true,'rec,cv,co,dv,'+FB)}
     </tbody></table></div>
-    <p class="note">Ficam fora: receitas financeiras, parcelamentos e outras contas não operacionais, distribuição de lucros, provisões e contas "fora do ponto de equilíbrio". O resultado aqui é o <b>operacional</b>. As compras de imobilizado entram conforme a classificação no Plano de contas, como no módulo Ponto de equilíbrio.</p></div>`;
+    <p class="note">Ficam fora: receitas financeiras, parcelamentos e outras contas não operacionais, distribuição de lucros, provisões e contas "fora do ponto de equilíbrio". O resultado aqui é o <b>operacional</b>. A <b>mão de obra (CMO)</b> é a da equipe da oficina, com horas extras e rescisões, o mesmo total do quadro "De onde vem cada custo"; por isso não está somada nas despesas fixas-variáveis nem nas variáveis. As compras de imobilizado entram conforme a classificação no Plano de contas, como no módulo Ponto de equilíbrio.</p></div>`;
   const lucro=(()=>{ const cfm=t.cf/12, mcp=mc1(R.out[11].mcP); if(!(mcp>0)) return '<p class="note">Margem de contribuição zero ou negativa: ajuste os percentuais variáveis.</p>';
     const nec=(cfm+(+P27.lucroMeta||0))/mcp, g=B.rec?nec/B.rec-1:0;
     return `<p style="margin:10px 0 0">Faturamento necessário: <b class="p27-big">${bb(nec)}</b>/mês</p><p class="note">= (custos fixos e despesas médios de 2027 ${bb(cfm)} + lucro ${bb(+P27.lucroMeta||0)}) ÷ margem de contribuição ${pct(mcp)}. É <b>${g>=0?p27Num(g*100,1)+'% acima':p27Num(-g*100,1)+'% abaixo'}</b> da média atual de vendas. O lucro de ${bb(+P27.lucroMeta||0)} representa <b>${pct(nec?(+P27.lucroMeta||0)/nec:0)}</b> desse faturamento.</p>`; })();
@@ -1813,7 +1815,7 @@ CHG.p27=el=>{ const k=el.dataset.k, n=parseNum(el.value); if(k.includes('.')){ c
    Só análise: não altera lançamentos, Planejamento, Custeio nem orçamentos. Fica em P27.sim.
    Mão de obra (CMO) = o custo 2 do quadro da hora: equipe da oficina com encargos, 13º e férias, horas extras e rescisões. Pró-labore, terceirizados e quem é de outra área ficam nas demais despesas.
    Cada linha é arredondada em centavos e os totais somam as linhas, para a conta escrita na tela dar o valor exibido. */
-const SIM_PADRAO=()=>({ver:1, sel:0, per:'mes', lucro:10, sal:6, salMes:5, dv:null, contas:true, cen:[
+const SIM_PADRAO=()=>({ver:1, sel:0, per:'mes', lucro:10, dv:null, contas:true, cen:[
   {nome:'Mesma estrutura de hoje', cresc:20, eq:100, bas:0, ext:0, resc:0, mat:0, dem:0, novas:0},
   {nome:'Menos horas extras e rescisões', cresc:20, eq:100, bas:0, ext:50, resc:50, mat:0, dem:0, novas:0},
   {nome:'Equipe mais produtiva', cresc:20, eq:50, bas:0, ext:70, resc:70, mat:0, dem:0, novas:0}]});
@@ -1829,10 +1831,12 @@ const SIM_CTL=[
 const SIM_MO=[['bas','Salários e encargos'],['pont','13º salário e férias'],['ext','Horas extras'],['resc','Rescisões']];
 const simR2=v=>Math.round((v+Number.EPSILON*Math.sign(v))*100)/100, simF=v=>Math.round(v*1e4)/1e4;
 const simFx=v=>v.toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:4});
-const simCfg=()=>{ if(!P27.sim||P27.sim.ver!==1||!Array.isArray(P27.sim.cen)||!P27.sim.cen.length) P27.sim=SIM_PADRAO(); if(!P27.sim.cen[P27.sim.sel]) P27.sim.sel=0; return P27.sim; };
+const simCfg=()=>{ if(!P27.sim||P27.sim.ver!==1||!Array.isArray(P27.sim.cen)||!P27.sim.cen.length) P27.sim=SIM_PADRAO(); if(!P27.sim.cen[P27.sim.sel]) P27.sim.sel=0;
+  /* o reajuste dos salários é um só, o do Planejamento 2027 */
+  if(P27.sim.sal!==undefined){ if(+P27.sim.sal!==6) P27.reaj.cmo=+P27.sim.sal||0; if(+P27.sim.salMes!==5) P27.reajMes.cmo=+P27.sim.salMes||5; delete P27.sim.sal; delete P27.sim.salMes; } return P27.sim; };
 /* O reajuste começa num mês: em média no ano vale só a parte dos meses em que existe */
 const simReaj=(p,mes)=>simF(1+(+p||0)/100*(13-(+mes||1))/12);
-function simBase(){ const M=p27Dados(); delete M.__est; const B=p27Base(M); if(!B) return null;
+function simBase(){ const M=p27Dados(true); delete M.__est; const B=p27Base(M); if(!B) return null;
   const IX=IDX(), T=tratPE(), n=B.n, mo={bas:0,pont:0,ext:0,resc:0}, moK={}, gk={};
   B.ms.forEach(ym=>{ const H=horaHoras(ym), D=equipeDados(ym); mo.bas+=(H.mo.bas+H.mo.enc)/n; mo.pont+=H.mo.pont/n; mo.ext+=H.mo.ext/n; mo.resc+=H.mo.resc/n;
     const tira=x=>{ const i=IX[x.contaId]; if(!i) return; const c=classeDe(i.c,i.g); if(T[c]!=='F') return; const k=P27_FIX.some(f=>f.k===c)?c:'fixa'; moK[i.g.nome+'|'+k]=(moK[i.g.nome+'|'+k]||0)+x.valor/n; };
@@ -1844,7 +1848,7 @@ function simBase(){ const M=p27Dados(); delete M.__est; const B=p27Base(M); if(!
   const dif=simR2(simR2(B.cf)-Object.values(mo).reduce((s,v)=>s+v,0)-dem.reduce((s,x)=>s+x.v,0)); if(dif&&dem.length){ const m=dem.reduce((p,x)=>x.v>p.v?x:p); m.v=simR2(m.v+dif); }
   return {B, ms:B.ms, n, rec:simR2(B.rec), cv:simR2(B.cv), co:simR2(B.co), dv:simR2(B.dv), mo, dem}; }
 /* c=null: hoje, sem nenhuma mudança */
-function simCalc(b,c,G){ const z=c||{cresc:0,eq:0,bas:0,ext:0,resc:0,mat:0,dem:0,novas:0}, f=simF(1+z.cresc/100), fe=simF(1+z.cresc/100*z.eq/100), rj=c?simReaj(G.sal,G.salMes):1, o={f,fe,rj};
+function simCalc(b,c,G){ const z=c||{cresc:0,eq:0,bas:0,ext:0,resc:0,mat:0,dem:0,novas:0}, f=simF(1+z.cresc/100), fe=simF(1+z.cresc/100*z.eq/100), rj=c?simReaj(P27.reaj.cmo,P27.reajMes.cmo):1, o={f,fe,rj};
   o.rec=simR2(b.rec*f); o.cv=simR2(b.cv*f*(1-z.mat/100)); o.co=simR2(b.co*f); o.dv=c&&G.dv!==null?simR2(o.rec*G.dv/100):simR2(b.dv*f); o.mc=simR2(o.rec-o.cv-o.co-o.dv);
   o.mo={}; SIM_MO.forEach(([k])=>{ o.mo[k]=simR2(b.mo[k]*fe*rj*(1-(k==='pont'?z.bas:z[k])/100)); }); o.cmo=simR2(Object.values(o.mo).reduce((a,v)=>a+v,0));
   o.g={}; o.dem0=0; let d1=0; b.dem.forEach(x=>{ const v=x.v*(c?simReaj(P27.reaj[x.c],P27.reajMes[x.c]):1); o.dem0+=x.v; d1+=v; o.g[x.g]=(o.g[x.g]||0)+v*(1-z.dem/100); }); o.dem0=simR2(o.dem0); o.demR=simR2(d1-o.dem0); Object.keys(o.g).forEach(k=>o.g[k]=simR2(o.g[k]));
@@ -1874,7 +1878,7 @@ function simTabela(b,G){ const an=G.per==='ano', q=an?12:1, C=[null,...G.cen], O
     ${raw('Diferença para hoje','',(r,i)=>i?simNeg(simR2((r.res-H.res)*q)):'—')}
     ${raw('Ponto de equilíbrio','quanto faturar para empatar com essa estrutura',r=>r.pe===null?'Não atinge':brl(simR2(r.pe)*q)+`<div class="cell-sub">${r.rec>=r.pe?'folga':'faltam'} ${brl(Math.abs(r.rec-r.pe)*q)}</div>`)}
     ${raw(`CMO máximo para lucrar ${p27Num(+G.lucro||0,1)}%`,'margem − demais despesas − lucro desejado',r=>r.teto<=0?'Não atinge':`${brl(simR2(r.teto)*q)}<div class="cell-sub">${pct(r.rec?r.teto/r.rec:0)} · ${r.cmo>r.teto?`baixar mais ${brl((r.cmo-r.teto)*q)}`:'já cabe'}</div>`)}
-  </tbody></table></div>${ct?`<p class="note">A letra pequena é a conta de cada valor. 1,20 quer dizer 20% a mais; 0,50, metade.${O[1].rj!==1?` O ${simFx(O[1].rj)} é o reajuste de ${p27Num(+G.sal,1)}% a partir de ${MESES[G.salMes-1].toLowerCase()}, em média no ano (${13-G.salMes} de 12 meses).`:''}${O[1].demR?` Nas demais despesas, os ${x(O[1].demR)} são os reajustes do Planejamento 2027.`:''}</p>`:''}`; }
+  </tbody></table></div>${ct?`<p class="note">A letra pequena é a conta de cada valor. 1,20 quer dizer 20% a mais; 0,50, metade.${O[1].rj!==1?` O ${simFx(O[1].rj)} é o reajuste de ${p27Num(+P27.reaj.cmo,1)}% a partir de ${MESES[(+P27.reajMes.cmo||1)-1].toLowerCase()}, em média no ano (${13-(+P27.reajMes.cmo||1)} de 12 meses).`:''}${O[1].demR?` Nas demais despesas, os ${x(O[1].demR)} são os reajustes do Planejamento 2027.`:''}</p>`:''}`; }
 function simBarras(b,G){ const L=[['Hoje',simCalc(b,null,G)],...G.cen.map((c,i)=>[`${i+1}. ${esc(c.nome)}`,simCalc(b,c,G)])].map(([t,o])=>{ const p=v=>o.rec?v/o.rec*100:0; return {t, res:p(o.res), s:[['Custos da venda',p(o.rec-o.mc),'--sm-1'],['Mão de obra (CMO)',p(o.cmo),'--sm-2'],['Demais despesas',p(o.dem+o.novas),'--sm-3'],['Sobra (EBITDA)',Math.max(0,p(o.res)),'--sm-4']]}; });
   const mx=Math.max(100,...L.map(l=>l.s.reduce((a,x)=>a+x[1],0)));
   return `<div class="p27-leg">${L[0].s.map(x=>`<span><i style="background:var(${x[2]})"></i>${x[0]}</span>`).join('')}<span><i class="dash" style="border-color:var(--ink)"></i>R$ 100 faturados</span></div>
@@ -1895,7 +1899,7 @@ function vSim27(){ const G=simCfg(), M=p27Dados(); delete M.__est; const cur=hoj
     <div class="chips sm-np" role="group" aria-label="Meses da base">${meses.map(ym=>`<button type="button" data-act="p27Mes" data-v="${ym}" aria-pressed="${b.ms.includes(ym)}">${ymLbl(ym)}</button>`).join('')}</div>
     ${ab.length?`<div class="warnbox" style="margin-top:12px"><b>${horaPeriodo(ab)} ainda está em aberto e entra na média.</b> Com despesas por lançar, os cenários parecem melhores do que são. ${b.ms.length>ab.length?ab.map(ym=>`<button type="button" class="p27-ver" data-act="p27Mes" data-v="${ym}">Tirar ${ymLbl(ym)} da base</button>`).join(' '):''}</div>`:''}
     <div class="sm-prem"><div class="f sm-np"><span>Crescimento igual para todos os cenários</span><div class="chips">${[10,20,30].map(v=>`<button type="button" data-act="simCresc" data-v="${v}" aria-pressed="${igual===v}">${v}%</button>`).join('')}</div></div>
-      <div class="f"><label for="sm_sal">Reajuste dos salários (dissídio)</label><div class="row">${inp('sal',p27Num(+G.sal,1),64)} % <select class="p27-in" data-cal="mes" data-base="1" data-chg="simG" data-k="salMes" aria-label="Mês do reajuste">${MES3.map((m,i)=>`<option value="${i+1}"${+G.salMes===i+1?' selected':''}>a partir de ${m}</option>`).join('')}</select></div></div>
+      <div class="f"><label for="sm_sal">Reajuste dos salários (dissídio)</label><div class="row"><input class="p27-in" id="sm_sal" data-chg="p27" data-k="reaj.cmo" inputmode="decimal" value="${p27Num(+P27.reaj.cmo,1)}" style="width:64px"> % <select class="p27-in" data-cal="mes" data-base="1" data-chg="p27" data-k="reajMes.cmo" aria-label="Mês do reajuste">${MES3.map((m,i)=>`<option value="${i+1}"${+P27.reajMes.cmo===i+1?' selected':''}>a partir de ${m}</option>`).join('')}</select></div></div>
       <div class="f"><label for="sm_dv">Impostos sobre a venda e perdas</label><div class="row">${inp('dv',G.dv===null?p27Num(b.rec?b.dv/b.rec*100:0,2):p27Num(G.dv,2),72)} % do faturamento</div></div>
       <div class="f"><label for="sm_lucro">Lucro desejado</label><div class="row">${inp('lucro',p27Num(+G.lucro,1),64)} % do faturamento</div></div></div></div>
   <div class="card sm-c"><div class="card-h"><h2>Cenários para 2027</h2><span class="hint sm-np">Clique em um cenário para ajustar</span></div><div id="simC">${simCards(b,G)}</div>
@@ -1907,7 +1911,7 @@ function vSim27(){ const G=simCfg(), M=p27Dados(); delete M.__est; const cur=hoj
 const simVivo=()=>{ const G=simCfg(); if(!SIM_B) return; $('#simC').innerHTML=simCards(SIM_B,G); $('#simR').innerHTML=simPainel(SIM_B,G); };
 /* Arrastar atualiza a tela; só ao soltar é que grava */
 CHG.simC=(el,e)=>{ const G=simCfg(), k=el.dataset.k; G.cen[G.sel][k]=+el.value; $(`#sm_${k}O`).textContent=simVal(k,+el.value); el.setAttribute('aria-valuetext',simVal(k,+el.value)); if(e.type==='input') simVivo(); else { p27Salvar(); const y=el.id; render(); const n=document.getElementById(y); if(n) n.focus({preventScroll:true}); } };
-CHG.simG=el=>{ const G=simCfg(), k=el.dataset.k, v=el.value.trim(); G[k]=k==='dv'&&!v?null:k==='salMes'?Math.min(12,Math.max(1,parseNum(v)||1)):Math.min(100,Math.max(k==='lucro'||k==='dv'?0:-50,parseNum(v))); p27Salvar(); render(); };
+CHG.simG=el=>{ const G=simCfg(), k=el.dataset.k, v=el.value.trim(); G[k]=k==='dv'&&!v?null:Math.min(100,Math.max(0,parseNum(v))); p27Salvar(); render(); };
 CHG.simNome=el=>{ const G=simCfg(); G.cen[G.sel].nome=el.value.trim()||'Cenário '+(G.sel+1); p27Salvar(); render(); };
 ACT.simSel=el=>{ const i=+el.dataset.i; simCfg().sel=i; p27Salvar(); render(); const b=document.querySelector(`.sm-cd[data-i="${i}"]`); if(b) b.focus({preventScroll:true}); };
 ACT.simPer=el=>{ simCfg().per=el.dataset.v; p27Salvar(); simVivo(); };
