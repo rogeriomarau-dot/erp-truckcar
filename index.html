@@ -1377,7 +1377,7 @@ function horaSecao(de, ate){ const cur=hoje().slice(0,7), INI=dadosIni(); if(ate
   const com=ms.filter(x=>x.rec||x.cf), ok=com.filter(x=>x.st==='ok'&&x.ch!==undefined), u=ok[ok.length-1];
   if(!com.length) return `<div class="card">${T}<p class="note">Sem lançamentos nos meses escolhidos.</p></div>`;
   HR_PDF={com,ok,u};
-  return `<div class="card">${T}${u?horaTres(com,u):'<p class="note">Ainda não há mês fechado no período para calcular a hora.</p>'}${horaAvisos(com)}${u?'<div class="row" style="justify-content:flex-end;margin-top:12px"><button type="button" class="btn" data-act="hrPdf">Imprimir / PDF</button></div>':''}${horaTresTab(com)}${u?'<h3 class="hr-h">A hora se paga?</h3>'+horaConta(u)+horaLeitura(ok):''}
+  return `<div class="card">${T}${u?horaTres(com,u):'<p class="note">Ainda não há mês fechado no período para calcular a hora.</p>'}${horaAvisos(com)}${u?`<div class="row" style="justify-content:flex-end;margin-top:12px"><button type="button" class="btn" data-act="hrPdf">Imprimir / PDF</button></div>`:''}${horaTresTab(com)}${u?'<h3 class="hr-h">A hora se paga?</h3>'+horaConta(u)+horaLeitura(ok):''}
     ${com.some(x=>x.ch!==undefined)?`<h3 class="hr-h">O que fica de cada hora e o custo completo</h3>${horaBarras(com)}`:''}
     <h3 class="hr-h">A hora, o faturamento e o EBITDA</h3>${horaTabela(com)}
     ${u?horaSim({cf:u.cf,mc:u.mc,h:u.h,res:u.res,per:'em '+ymLbl(u.ym)}):''}${horaCampos(com)}${horaDiferenca()}</div>`; }
