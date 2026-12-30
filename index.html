@@ -516,7 +516,7 @@ div.sm-cd{cursor:default;background:var(--surface-2)}div.sm-cd:hover{border-colo
 .pr-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(310px,1fr));gap:12px}#prR{display:contents}.pr-so{display:none}
 .pr-ed{justify-content:flex-end;align-items:center;gap:4px;margin-top:4px;font-size:12px;flex-wrap:nowrap}.pr-ed .p27-in{width:66px;border-color:var(--accent)}.pr-pr{display:none}.pr-nt td{font-size:11.5px;line-height:1.5;color:var(--muted);white-space:normal!important;padding-top:6px}.pr-nt span{display:block}.pr-nt b{color:var(--ink)}.pr-h3{margin:4px 0 10px;font-size:16px}.pr-cf .tscroll{margin-bottom:18px}.pr-ct td{font-size:12.5px}.pr-ct td:first-child{min-width:210px}.pr-ct td+td{min-width:230px}
 @media (max-width:760px){.pr-t th:first-child,.pr-t td:first-child{position:sticky;left:0;background:var(--surface);z-index:1;min-width:150px}.pr-t .pr-g:first-child{z-index:2}}
-@media print{#prR{display:block}.pr-nt td{font-size:13px;line-height:1.35}.pr-nt span{display:inline}.pr-pr{display:block}#prR>.card{margin:0 0 14px}#prR>.pr-pg{break-before:page}.pr-so{display:block}.pr-cards{grid-template-columns:repeat(3,1fr)}.pr-cd{break-inside:avoid}.pr-pg .pr-t{zoom:.83}.pr-ci .pr-t{zoom:.78}.pr-t td{padding:2px 8px!important}.pr-t tr.pr-s td{padding:2px 8px!important}.pr-t tr.pr-s td:first-child{padding-left:24px!important}.pr-ct{zoom:.86}#view>.card.sm-c.pr-cf{break-before:page!important}.pr-ef .pr-t{zoom:.83}.pr-ef{break-inside:avoid}}
+@media print{#prR{display:block}.pr-nt td{font-size:13px;line-height:1.35}.pr-nt span{display:inline}.pr-pr{display:block}#prR>.card{margin:0 0 14px}#prR>.pr-pg{break-before:page}.pr-so{display:block}.pr-cards{grid-template-columns:repeat(3,1fr)}.pr-cd{break-inside:avoid}.pr-pg .pr-t{zoom:.83}#prR>.pr-pg.pr-l1{break-before:auto}.pr-l1 .pr-t{zoom:.75}.pr-ci .pr-t{zoom:.78}.pr-t td{padding:2px 8px!important}.pr-t tr.pr-s td{padding:2px 8px!important}.pr-t tr.pr-s td:first-child{padding-left:24px!important}.pr-ct{zoom:.86}#view>.card.sm-c.pr-cf{break-before:page!important}.pr-ef .pr-t{zoom:.83}.pr-ef{break-inside:avoid}}
 .p27-base{background:#fff8e6!important}
 .p27-ver{all:unset;cursor:pointer;color:var(--accent);font-size:12px;margin-top:3px;display:inline-block}.p27-ver:hover{text-decoration:underline}
 .p27-off{opacity:.45}
@@ -1958,10 +1958,13 @@ const PR_ALQ={iss:.025, cbs:.104, ibs:.001, pres:.32, irpj:.15, adic:.10, lim:20
 /* Retirada combinada com os sócios: R$ 6.000 cada (Rogério, 29/12/2026). O campo Retirada total muda esse valor. */
 const PR_RET=12000;
 const PR_PADRAO=()=>({ver:1, fat:[100000,140000,180000], eq:100, eqd:0, cbs:'dentro', per:'mes', soc:2, sm:1743, ret:null, fgts:1, exc:'dist', cmo:[null,null,null]});
+/* Tela enxuta (Rogério, 30/12/2026): só do DRE projetado para baixo, com as premissas aprovadas. Escolhas antigas salvas no navegador não valem, para nada ficar preso sem aparecer;
+   só o % da mão de obra e o período (mês ou ano) continuam livres. Para ter de volta Premissas, resultado por faixa e hipóteses: PR_ENXUTA=false. */
+const PR_ENXUTA=true;
 const PR_EQ=[[100,'Equipe cresce junto com as vendas'],[50,'Equipe cresce metade das vendas'],[0,'Mesma equipe de hoje']];
 const PR_IMP=/IMPOST/;
 const PR_REG=[['p','Lucro Presumido'],['r','Lucro Real']];
-const prCfg=()=>{ if(!P27.pr||P27.pr.ver!==1||!Array.isArray(P27.pr.fat)||P27.pr.fat.length!==3) P27.pr=PR_PADRAO(); if(P27.pr.fgts===undefined) P27.pr.fgts=1; if(!P27.pr.exc) P27.pr.exc='dist'; if(!Array.isArray(P27.pr.cmo)||P27.pr.cmo.length!==3) P27.pr.cmo=[null,null,null]; return P27.pr; };
+const prCfg=()=>{ if(!P27.pr||P27.pr.ver!==1||!Array.isArray(P27.pr.fat)||P27.pr.fat.length!==3) P27.pr=PR_PADRAO(); if(P27.pr.fgts===undefined) P27.pr.fgts=1; if(!P27.pr.exc) P27.pr.exc='dist'; if(!Array.isArray(P27.pr.cmo)||P27.pr.cmo.length!==3) P27.pr.cmo=[null,null,null]; if(PR_ENXUTA) Object.assign(P27.pr,PR_PADRAO(),{cmo:P27.pr.cmo,per:P27.pr.per}); return P27.pr; };
 function prBase(){ const M=p27Dados(); delete M.__est; const B=p27Base(M); if(!B) return null;
   const IX=IDX(), b={ms:B.ms, n:B.n, rec:B.rec, cvP:B.cvP, coP:B.coP, perdas:0, cmo:B.fix.cmo||0, fx:{}, pl:0, imob:0, folMO:0, folOut:0, fgts:0, impLanc:0, res:B.res}, FX=P27_FIX.filter(f=>f.k!=='cmo');
   FX.forEach(f=>b.fx[f.k]=B.fix[f.k]||0);
@@ -2081,22 +2084,23 @@ function prLeitura(b,G){ const C=prCols(b,G,G.eq,1), li=[], r=v=>v>=0?`lucro de 
   return `<ul class="sm-ler">${li.map(x=>`<li>${x}</li>`).join('')}</ul>`; }
 function prPainel(b,G){ const ou=prOutra(G), sm=prSim(G);
   const per=`<div class="chips sm-np" role="group" aria-label="Período">${[['mes','Por mês'],['ano','No ano']].map(([k,t])=>`<button type="button" data-act="prPer" data-v="${k}" aria-pressed="${G.per===k}">${t}</button>`).join('')}</div>`;
-  return `<div class="card sm-c"><div class="card-h"><h2>Resultado por faixa de faturamento</h2>${per}</div><p class="note" style="margin-top:0">${sm?'Mão de obra simulada: '+G.fat.map((f,i)=>`${p27Num((G.cmo[i]===null?prPct(b,G,i):G.cmo[i]),2)}% com ${prMil(f)}`).join(', '):'Hipótese da mão de obra: '+prHipT(G.eq)}.</p>${prCards(b,G)}</div>
+  const topo=PR_ENXUTA?'':`<div class="card sm-c"><div class="card-h"><h2>Resultado por faixa de faturamento</h2>${per}</div><p class="note" style="margin-top:0">${sm?'Mão de obra simulada: '+G.fat.map((f,i)=>`${p27Num((G.cmo[i]===null?prPct(b,G,i):G.cmo[i]),2)}% com ${prMil(f)}`).join(', '):'Hipótese da mão de obra: '+prHipT(G.eq)}.</p>${prCards(b,G)}</div>
   <div class="card sm-c"><div class="card-h"><h2>O que os cenários mostram</h2></div>${prLeitura(b,G)}</div>
-  <div class="card sm-c"><div class="card-h"><h2>E se a equipe crescer menos que as vendas?</h2></div>${prHip(b,G)}</div>
-  <div class="card sm-c pr-pg"><div class="card-h"><h2>DRE projetado · ${prTit(G)}</h2><div class="chips sm-np" role="group" aria-label="Simular a mão de obra"><button type="button" data-act="prCmo" data-v="2">Mão de obra: menos 2 pontos</button><button type="button" data-act="prCmo" data-v="5">Menos 5 pontos</button>${sm?'<button type="button" data-act="prCmo" data-v="0">Voltar ao % original</button>':''}</div></div>${prDre(b,G,G.eq,1)}</div>
+  <div class="card sm-c"><div class="card-h"><h2>E se a equipe crescer menos que as vendas?</h2></div>${prHip(b,G)}</div>`;
+  return `${topo}<div class="card sm-c pr-pg${PR_ENXUTA?' pr-l1':''}"><div class="card-h"><h2>DRE projetado · ${prTit(G)}</h2>${PR_ENXUTA?per:''}<div class="chips sm-np" role="group" aria-label="Simular a mão de obra"><button type="button" data-act="prCmo" data-v="2">Mão de obra: menos 2 pontos</button><button type="button" data-act="prCmo" data-v="5">Menos 5 pontos</button>${sm?'<button type="button" data-act="prCmo" data-v="0">Voltar ao % original</button>':''}</div></div>${prDre(b,G,G.eq,1)}</div>
   ${sm?`<div class="card sm-c pr-ef"><div class="card-h"><h2>Efeito da simulação da mão de obra</h2></div>${prEfeito(b,G)}</div>`:''}
-  <div class="card sm-c pr-pg pr-so"><div class="card-h"><h2>DRE projetado · ${ou.t}</h2></div>${prDre(b,G,ou.eq)}</div>
+  ${PR_ENXUTA?'':`<div class="card sm-c pr-pg pr-so"><div class="card-h"><h2>DRE projetado · ${ou.t}</h2></div>${prDre(b,G,ou.eq)}</div>`}
   <div class="card sm-c pr-pg pr-ci"><div class="card-h"><h2>Carga tributária sobre o faturamento · ${prTit(G)}</h2></div>${prCarga(b,G)}</div>`; }
 function vProj27(){ const G=prCfg(), M=p27Dados(); delete M.__est; const cur=hoje().slice(0,7), meses=Object.keys(M).filter(ym=>M[ym].rec>0).sort();
   if(!meses.length) return `<div class="card">${vazio('Sem lançamentos para projetar','A projeção usa as receitas e despesas lançadas por competência, como no DRE.')}</div>`;
   const b=prBase(), mc=`<div class="chips sm-np" role="group" aria-label="Meses da base">${meses.map(ym=>`<button type="button" data-act="p27Mes" data-v="${ym}" aria-pressed="${!!b&&b.ms.includes(ym)}">${ymLbl(ym)}</button>`).join('')}</div>`;
   if(!b) return `<div class="card"><p class="note">Escolha os meses que formam a base:</p>${mc}</div>`;
   const ab=b.ms.filter(ym=>ym>=cur), inp=(k,v,w)=>`<input class="p27-in" id="pr_${k}" data-chg="pr" data-k="${k}" inputmode="decimal" value="${v}" style="width:${w}px">`, ch=(k,l)=>`<div class="chips">${l.map(([v,t])=>`<button type="button" data-act="prSet" data-k="${k}" data-v="${v}" aria-pressed="${String(G[k])===String(v)}">${t}</button>`).join('')}</div>`, rj=k=>`${p27Num(+P27.reaj[k]||0,1)}% a partir de ${MESES[(+P27.reajMes[k]||1)-1].toLowerCase()}`;
-  return `<div class="bar"><div class="row"><span class="note" style="margin:0">Projeção de viabilidade para 2027. Não altera lançamentos, planejamento nem orçamentos.</span></div><div class="row"><button class="btn" type="button" data-act="prZera">Voltar ao padrão</button><button class="btn" type="button" data-act="prPrint">Imprimir / PDF</button></div></div>
+  const av=ab.length?`<div class="warnbox" style="margin-top:12px"><b>${horaPeriodo(ab)} ainda está em aberto e entra na média.</b> Com despesas por lançar, os cenários parecem melhores do que são.</div>`:'';
+  return `<div class="bar"><div class="row"><span class="note" style="margin:0">Projeção de viabilidade para 2027. Não altera lançamentos, planejamento nem orçamentos.</span></div><div class="row">${PR_ENXUTA?'':'<button class="btn" type="button" data-act="prZera">Voltar ao padrão</button>'}<button class="btn" type="button" data-act="prPrint">Imprimir / PDF</button></div></div>
   <div class="sm-tit"><h1>Projeção 2027: Lucro Presumido x Lucro Real</h1><p>${esc(S.cfg.empresa.nome||'Truckcar')} · a partir dos números reais de ${horaPeriodo(b.ms)}</p></div>
-  <div class="card sm-c sm-np"><div class="card-h"><h2>Premissas</h2><span class="hint">Base: média de ${horaPeriodo(b.ms)}, a mesma do Planejamento 2027</span></div>${mc}
-    ${ab.length?`<div class="warnbox" style="margin-top:12px"><b>${horaPeriodo(ab)} ainda está em aberto e entra na média.</b> Com despesas por lançar, os cenários parecem melhores do que são.</div>`:''}
+  ${PR_ENXUTA?av:`<div class="card sm-c sm-np"><div class="card-h"><h2>Premissas</h2><span class="hint">Base: média de ${horaPeriodo(b.ms)}, a mesma do Planejamento 2027</span></div>${mc}
+    ${av}
     <div class="sm-prem">${G.fat.map((f,i)=>`<div class="f"><label for="pr_fat${i}">Faturamento ${i+1}, por mês</label><div class="row">R$ ${inp('fat'+i,fmoney(f),120)}</div></div>`).join('')}</div>
     <div class="sm-prem"><div class="f"><span>Mão de obra da oficina</span>${ch('eq',PR_EQ.map(([v,t])=>[v,t.replace('Equipe cresce','Cresce')]))}${prSim(G)?'<p class="note" style="margin:6px 0 0">Está valendo o % digitado no DRE. Escolha uma hipótese para voltar a ela.</p>':''}</div>
       <div class="f"><span>Despesas fixas-variáveis e variáveis</span>${ch('eqd',[[0,'No valor de hoje'],[100,'Crescem com as vendas']])}</div>
@@ -2104,7 +2108,7 @@ function vProj27(){ const G=prCfg(), M=p27Dados(); delete M.__est; const cur=hoj
       <div class="f"><span>CBS e IBS (10,5%)</span>${ch('cbs',[['dentro','Saem do preço'],['fora','O cliente paga além do preço']])}</div></div>
     <div class="sm-prem"><div class="f"><label for="pr_ret">Retirada total dos sócios, por mês</label><div class="row">R$ ${inp('ret',fmoney(G.ret===null?PR_RET:+G.ret),110)}</div></div>
       <div class="f"><span>Retirada que não cabe no lucro</span>${ch('exc',[['dist','Mostrar como distribuição'],['pl','Tratar como pró-labore']])}</div>
-      <div class="f"><label for="pr_soc">Sócios com pró-labore</label><div class="row">${inp('soc',p27Num(+G.soc),56)}</div></div><div class="f"><label for="pr_sm">Salário mínimo de 2027</label><div class="row">R$ ${inp('sm',fmoney(+G.sm),100)}</div></div></div></div>
+      <div class="f"><label for="pr_soc">Sócios com pró-labore</label><div class="row">${inp('soc',p27Num(+G.soc),56)}</div></div><div class="f"><label for="pr_sm">Salário mínimo de 2027</label><div class="row">R$ ${inp('sm',fmoney(+G.sm),100)}</div></div></div></div>`}
   <div id="prR">${prPainel(b,G)}</div>
   <div class="card sm-c pr-cf"><div class="card-h"><h2>Como a conta foi feita</h2></div><h3 class="pr-h3">Impostos, passo a passo</h3>${prContas(b,G)}<h3 class="pr-h3">Premissas da projeção</h3><ul class="sm-ler">
     <li><b>Hoje</b> (média de ${horaPeriodo(b.ms)}): faturamento de ${brl(b.rec)} e EBITDA de ${simNeg(b.res)}, com a retirada média lançada dos sócios (${brl(b.pl)}) como despesa e sem impostos sobre as vendas e o lucro.</li>
