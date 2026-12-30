@@ -1961,6 +1961,8 @@ ACT.simPrint=()=>ACT.p27Print();
    Retirada dos sócios: só 1 salário mínimo por sócio é pró-labore (despesa, com INSS de 20%); o resto é distribuição de lucros, abaixo do lucro líquido.
    Impostos já lançados (grupo Impostos e taxas, DAS e MEI) saem da base, porque aqui os tributos são calculados. Cada linha é arredondada em centavos e os totais somam as linhas. */
 const PR_ALQ={iss:.025, cbs:.104, ibs:.001, pres:.32, irpj:.15, adic:.10, lim:20000, csll:.09, folha:.288, pl:.20, fgts:.08};
+/* Retirada combinada com os sócios: R$ 6.000 cada (Rogério, 29/12/2026). O campo Retirada total muda esse valor. */
+const PR_RET=12000;
 const PR_PADRAO=()=>({ver:1, fat:[100000,140000,180000], eq:100, eqd:0, cbs:'dentro', per:'mes', soc:2, sm:1743, ret:null, fgts:1});
 const PR_EQ=[[100,'Equipe cresce junto com as vendas'],[50,'Equipe cresce metade das vendas'],[0,'Mesma equipe de hoje']];
 const PR_IMP=/IMPOST/;
@@ -1980,7 +1982,7 @@ function prCalc(b,rec,reg,G,eq){ const A=PR_ALQ, r2=simR2, g=b.rec?rec/b.rec-1:0
   o.iss=r2(rec*A.iss); o.cv=r2(rec*b.cvP); o.co=r2(rec*b.coP); o.deb=r2(rec*(A.cbs+A.ibs)); o.cred=r2(o.cv*(A.cbs+A.ibs)); o.cbs=r2((G.cbs==='fora'?0:o.deb)-o.cred); o.perdas=r2(b.rec?rec*b.perdas/b.rec:0);
   o.rl=r2(o.rec-o.iss-o.cbs-o.perdas); o.mc=r2(o.rl-o.cv-o.co);
   o.cmo=r2((b.cmo-(+G.fgts?b.fgts:0))*fe*rj('cmo')); o.folha=r2(b.folMO*fe*rj('cmo')+b.folOut); o.inss=r2(o.folha*A.folha); o.fgts=+G.fgts?r2(o.folha*A.fgts):0;
-  o.ret=r2(G.ret===null?b.pl:+G.ret); o.pl=r2(Math.min(o.ret||1e12,G.soc*G.sm)); if(!o.ret) o.pl=0; o.inssPl=r2(o.pl*A.pl); o.dist=r2(o.ret-o.pl);
+  o.ret=r2(G.ret===null?PR_RET:+G.ret); o.pl=r2(Math.min(o.ret||1e12,G.soc*G.sm)); if(!o.ret) o.pl=0; o.inssPl=r2(o.pl*A.pl); o.dist=r2(o.ret-o.pl);
   o.fx={}; P27_FIX.forEach(f=>{ if(f.k!=='cmo') o.fx[f.k]=r2(b.fx[f.k]*rj(f.k)*(['fixavar','variavel'].includes(f.k)?fd:1)); });
   o.ebitda=r2(o.mc-o.cmo-o.inss-o.fgts-o.pl-o.inssPl-Object.values(o.fx).reduce((a,v)=>a+v,0)); o.imob=r2(b.imob*rj('variavel')*fd);
   o.base=reg==='p'?r2(rec*A.pres):r2(Math.max(0,o.ebitda+o.imob)); o.irpj=r2(o.base*A.irpj); o.adic=r2(Math.max(0,o.base-A.lim)*A.adic); o.csll=r2(o.base*A.csll); o.ir=r2(o.irpj+o.adic+o.csll);
@@ -2011,7 +2013,7 @@ function prDre(b,G,eq){ const an=G.per==='ano', q=an?12:1, C=prCols(b,G,eq), HL=
     ${lin('(=) EBITDA','resultado operacional',c=>c.ebitda,{st:RS})}
     ${lin('(−) IRPJ e CSLL','soma das três linhas abaixo',c=>c.ir)}${sub('IRPJ, 15% da base',c=>c.irpj)}${sub(`Adicional, 10% do que passa de ${brl(A.lim)} por mês`,c=>c.adic)}${sub('CSLL, 9% da base',c=>c.csll)}
     ${lin('(=) Lucro líquido','',c=>c.ll,{st:RS})}
-    ${lin('(−) Distribuição de lucros aos sócios','o restante da retirada de hoje',c=>c.dist)}
+    ${lin('(−) Distribuição de lucros aos sócios',`retirada de ${brl(G.ret===null?PR_RET:+G.ret)} menos o pró-labore`,c=>c.dist)}
     ${lin('(=) Fica na empresa','',c=>c.sobra,{st:RS})}
     ${lin('Total de tributos e INSS','ISS, CBS, IBS, INSS, IRPJ e CSLL',c=>c.trib,{st:HL})}
     ${lin('Base do IRPJ e da CSLL','Presumido: 32% da receita. Real: EBITDA mais a compra de máquinas, que não abate de uma vez',c=>c.base,{np:1})}
@@ -2044,13 +2046,13 @@ function vProj27(){ const G=prCfg(), M=p27Dados(); delete M.__est; const cur=hoj
       <div class="f"><span>Despesas fixas-variáveis e variáveis</span>${ch('eqd',[[0,'No valor de hoje'],[100,'Crescem com as vendas']])}</div>
       <div class="f"><span>FGTS</span>${ch('fgts',[[1,'Calcular 8% da folha'],[0,'Só o que está lançado']])}</div>
       <div class="f"><span>CBS e IBS (10,5%)</span>${ch('cbs',[['dentro','Saem do preço'],['fora','O cliente paga além do preço']])}</div></div>
-    <div class="sm-prem"><div class="f"><label for="pr_ret">Retirada total dos sócios, por mês</label><div class="row">R$ ${inp('ret',fmoney(G.ret===null?b.pl:+G.ret),110)}</div></div>
+    <div class="sm-prem"><div class="f"><label for="pr_ret">Retirada total dos sócios, por mês</label><div class="row">R$ ${inp('ret',fmoney(G.ret===null?PR_RET:+G.ret),110)}</div></div>
       <div class="f"><label for="pr_soc">Sócios com pró-labore</label><div class="row">${inp('soc',p27Num(+G.soc),56)}</div></div><div class="f"><label for="pr_sm">Salário mínimo de 2027</label><div class="row">R$ ${inp('sm',fmoney(+G.sm),100)}</div></div></div></div>
   <div id="prR">${prPainel(b,G)}</div>
   <div class="card sm-c"><div class="card-h"><h2>Como a conta foi feita</h2></div><ul class="sm-ler">
-    <li><b>Hoje</b> (média de ${horaPeriodo(b.ms)}): faturamento de ${brl(b.rec)} e EBITDA de ${simNeg(b.res)}, com a retirada dos sócios como despesa e sem impostos sobre as vendas e o lucro.</li>
+    <li><b>Hoje</b> (média de ${horaPeriodo(b.ms)}): faturamento de ${brl(b.rec)} e EBITDA de ${simNeg(b.res)}, com a retirada média lançada dos sócios (${brl(b.pl)}) como despesa e sem impostos sobre as vendas e o lucro.</li>
     <li><b>Custos:</b> insumos em ${pct(b.cvP)} e outros custos em ${pct(b.coP)} do faturamento, como hoje. ${+G.eqd?'Despesas fixas no valor de hoje; fixas-variáveis e variáveis crescem com as vendas':'As despesas ficam no valor de hoje e não crescem com as vendas'}, com os reajustes do Planejamento 2027: salários ${rj('cmo')} e despesas fixas ${rj('fixa')}.</li>
-    <li><b>Sócios:</b> da retirada de ${brl(G.ret===null?b.pl:+G.ret)} por mês, ${p27Num(+G.soc)} × 1 salário mínimo (${brl(+G.sm)}) é pró-labore com INSS. O resto sai como distribuição de lucros, depois do lucro líquido. Lucro acima de R$ 50 mil no mês para o mesmo sócio tem retenção de 10%.</li>
+    <li><b>Sócios:</b> na projeção, da retirada de ${brl(G.ret===null?PR_RET:+G.ret)} por mês, ${p27Num(+G.soc)} × 1 salário mínimo (${brl(+G.sm)}) é pró-labore com INSS. O resto sai como distribuição de lucros, depois do lucro líquido. Lucro acima de R$ 50 mil no mês para o mesmo sócio tem retenção de 10%.</li>
     <li><b>FGTS:</b> ${+G.fgts?`8% sobre o valor bruto de salários, horas extras, 13º, férias e dias trabalhados na rescisão (${brl(b.folMO+b.folOut)} por mês na base). O lançado hoje, ${brl(b.fgts)} por mês em média, sai da mão de obra para não contar duas vezes`:'só o que está lançado, dentro da mão de obra'}. Multa de 40% nas demissões não está incluída.</li>
     <li><b>Tributos de 2027:</b> ISS 2,5% (Portão), CBS 10,4% e IBS 0,1% com crédito sobre os insumos, INSS patronal de 28,8% (20% + RAT 3% + terceiros 5,8%). A cobrança da CBS começa em março; até fevereiro valem PIS e Cofins.</li>
     <li><b>Limites:</b> tudo tratado como serviço e como uma empresa só. No Real, despesa sem nota não abate imposto. Confirmar folha registrada e enquadramento com o contador.</li></ul></div>
