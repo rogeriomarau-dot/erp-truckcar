@@ -520,8 +520,9 @@ div.sm-cd{cursor:default;background:var(--surface-2)}div.sm-cd:hover{border-colo
 .pr-t td,.pr-t th{vertical-align:top!important}.pr-t th{white-space:normal!important}.pr-t thead th.r{min-width:118px}.pr-t .cell-sub{font-size:11.5px;font-family:var(--f-body);white-space:normal;font-weight:400}.pr-t td.r{white-space:nowrap}.pr-t .pr-g{text-align:center!important;border-left:2px solid var(--line)}.pr-t .pr-p{border-left:2px solid var(--line)}.pr-t tr.pr-s td{padding-top:5px;padding-bottom:5px}.pr-t tr.pr-s td:first-child{padding-left:24px}
 .pr-cd{border:1px solid var(--line);border-radius:12px;padding:14px;background:var(--surface);min-width:0}.pr-cd h3{margin:0 0 8px;font-size:16px}.pr-cd table{width:100%;border-collapse:collapse;font-size:12.5px}.pr-cd td,.pr-cd th{padding:5px 0 5px 10px;text-align:right;font-family:var(--f-num);white-space:nowrap}.pr-cd th{font-family:var(--f-body);font-weight:500;color:var(--muted)}.pr-cd td:first-child{padding-left:0;text-align:left;font-family:var(--f-body);white-space:normal}.pr-cd tr.pr-l td{font-weight:600;border-top:1px solid var(--line)}.pr-cd p{margin:8px 0 0;font-size:13px;color:var(--muted)}
 .pr-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(310px,1fr));gap:12px}#prR{display:contents}.pr-so{display:none}
+.pr-ed{justify-content:flex-end;align-items:center;gap:4px;margin-top:4px;font-size:12px;flex-wrap:nowrap}.pr-ed .p27-in{width:66px;border-color:var(--accent)}.pr-pr{display:none}.pr-h3{margin:4px 0 10px;font-size:16px}.pr-cf .tscroll{margin-bottom:18px}.pr-ct td{font-size:12.5px}.pr-ct td:first-child{min-width:210px}.pr-ct td+td{min-width:230px}
 @media (max-width:760px){.pr-t th:first-child,.pr-t td:first-child{position:sticky;left:0;background:var(--surface);z-index:1;min-width:150px}.pr-t .pr-g:first-child{z-index:2}}
-@media print{#prR{display:block}#prR>.card{margin:0 0 14px}#prR>.pr-pg{break-before:page}.pr-so{display:block}.pr-cards{grid-template-columns:repeat(3,1fr)}.pr-cd{break-inside:avoid}.pr-pg .pr-t{zoom:.83}.pr-ci .pr-t{zoom:.78}.pr-t td{padding:2px 8px!important}.pr-t tr.pr-s td{padding:2px 8px!important}.pr-t tr.pr-s td:first-child{padding-left:24px!important}}
+@media print{#prR{display:block}.pr-pr{display:block}#prR>.card{margin:0 0 14px}#prR>.pr-pg{break-before:page}.pr-so{display:block}.pr-cards{grid-template-columns:repeat(3,1fr)}.pr-cd{break-inside:avoid}.pr-pg .pr-t{zoom:.83}.pr-ci .pr-t{zoom:.78}.pr-t td{padding:2px 8px!important}.pr-t tr.pr-s td{padding:2px 8px!important}.pr-t tr.pr-s td:first-child{padding-left:24px!important}.pr-ct{zoom:.86}#view>.card.sm-c.pr-cf{break-before:page!important}.pr-ef .pr-t{zoom:.83}.pr-ef{break-inside:avoid}}
 .p27-base{background:#fff8e6!important}
 .p27-ver{all:unset;cursor:pointer;color:var(--accent);font-size:12px;margin-top:3px;display:inline-block}.p27-ver:hover{text-decoration:underline}
 .p27-off{opacity:.45}
@@ -1963,11 +1964,11 @@ ACT.simPrint=()=>ACT.p27Print();
 const PR_ALQ={iss:.025, cbs:.104, ibs:.001, pres:.32, irpj:.15, adic:.10, lim:20000, csll:.09, folha:.288, pl:.20, fgts:.08};
 /* Retirada combinada com os sócios: R$ 6.000 cada (Rogério, 29/12/2026). O campo Retirada total muda esse valor. */
 const PR_RET=12000;
-const PR_PADRAO=()=>({ver:1, fat:[100000,140000,180000], eq:100, eqd:0, cbs:'dentro', per:'mes', soc:2, sm:1743, ret:null, fgts:1, exc:'dist'});
+const PR_PADRAO=()=>({ver:1, fat:[100000,140000,180000], eq:100, eqd:0, cbs:'dentro', per:'mes', soc:2, sm:1743, ret:null, fgts:1, exc:'dist', cmo:[null,null,null]});
 const PR_EQ=[[100,'Equipe cresce junto com as vendas'],[50,'Equipe cresce metade das vendas'],[0,'Mesma equipe de hoje']];
 const PR_IMP=/IMPOST/;
 const PR_REG=[['p','Lucro Presumido'],['r','Lucro Real']];
-const prCfg=()=>{ if(!P27.pr||P27.pr.ver!==1||!Array.isArray(P27.pr.fat)||P27.pr.fat.length!==3) P27.pr=PR_PADRAO(); if(P27.pr.fgts===undefined) P27.pr.fgts=1; if(!P27.pr.exc) P27.pr.exc='dist'; return P27.pr; };
+const prCfg=()=>{ if(!P27.pr||P27.pr.ver!==1||!Array.isArray(P27.pr.fat)||P27.pr.fat.length!==3) P27.pr=PR_PADRAO(); if(P27.pr.fgts===undefined) P27.pr.fgts=1; if(!P27.pr.exc) P27.pr.exc='dist'; if(!Array.isArray(P27.pr.cmo)||P27.pr.cmo.length!==3) P27.pr.cmo=[null,null,null]; return P27.pr; };
 function prBase(){ const M=p27Dados(); delete M.__est; const B=p27Base(M); if(!B) return null;
   const IX=IDX(), b={ms:B.ms, n:B.n, rec:B.rec, cvP:B.cvP, coP:B.coP, perdas:0, cmo:B.fix.cmo||0, fx:{}, pl:0, imob:0, folMO:0, folOut:0, fgts:0, impLanc:0, res:B.res}, FX=P27_FIX.filter(f=>f.k!=='cmo');
   FX.forEach(f=>b.fx[f.k]=B.fix[f.k]||0);
@@ -1985,35 +1986,44 @@ function prCalc(b,rec,reg,G,eq){ const o=prCalcX(b,rec,reg,G,eq,0); o.cabe=simR2
   let lo=0, hi=o.dist, f=prCalcX(b,rec,reg,G,eq,hi); if(f.ll>0){ for(let i=0;i<50;i++){ const m=(lo+hi)/2, x=prCalcX(b,rec,reg,G,eq,m); if(x.ll>=x.dist) hi=m; else lo=m; } f=prCalcX(b,rec,reg,G,eq,Math.ceil(hi*100)/100); }
   f.cabe=o.cabe; f.poss=o.poss; return f; }
 function prCalcX(b,rec,reg,G,eq,extra){ const A=PR_ALQ, r2=simR2, g=b.rec?rec/b.rec-1:0, fe=1+g*eq/100, fd=1+g*(+G.eqd||0)/100, rj=k=>simReaj(P27.reaj[k],P27.reajMes[k]), o={rec:r2(rec)};
-  o.iss=r2(rec*A.iss); o.cv=r2(rec*b.cvP); o.co=r2(rec*b.coP); o.deb=r2(rec*(A.cbs+A.ibs)); o.cred=r2(o.cv*(A.cbs+A.ibs)); o.cbs=r2((G.cbs==='fora'?0:o.deb)-o.cred); o.perdas=r2(b.rec?rec*b.perdas/b.rec:0);
+  o.iss=r2(rec*A.iss); o.cv=r2(rec*b.cvP); o.co=r2(rec*b.coP); ['cbs','ibs'].forEach(k=>{ o['d_'+k]=G.cbs==='fora'?0:r2(rec*A[k]); o['c_'+k]=r2(o.cv*A[k]); o['v_'+k]=r2(o['d_'+k]-o['c_'+k]); }); o.cbs=r2(o.v_cbs+o.v_ibs); o.perdas=r2(b.rec?rec*b.perdas/b.rec:0);
   o.rl=r2(o.rec-o.iss-o.cbs-o.perdas); o.mc=r2(o.rl-o.cv-o.co);
-  o.cmo=r2((b.cmo-(+G.fgts?b.fgts:0))*fe*rj('cmo')); o.folha=r2(b.folMO*fe*rj('cmo')+b.folOut); o.inss=r2(o.folha*A.folha); o.fgts=+G.fgts?r2(o.folha*A.fgts):0;
+  o.cmo=r2((b.cmo-(+G.fgts?b.fgts:0))*fe*rj('cmo')); const km=G.cp!==null&&G.cp!==undefined&&o.cmo?r2(rec*G.cp/100)/o.cmo:1; o.cmo=r2(o.cmo*km); o.folha=r2(b.folMO*fe*rj('cmo')*km+b.folOut); o.inss=r2(o.folha*A.folha); o.fgts=+G.fgts?r2(o.folha*A.fgts):0;
   o.ret=r2(G.ret===null?PR_RET:+G.ret); o.pl=r2(Math.min(o.ret||1e12,G.soc*G.sm)); if(!o.ret) o.pl=0; o.extra=r2(Math.min(extra,o.ret-o.pl)); o.pl=r2(o.pl+o.extra); o.inssPl=r2(o.pl*A.pl); o.dist=r2(o.ret-o.pl);
   o.fx={}; P27_FIX.forEach(f=>{ if(f.k!=='cmo') o.fx[f.k]=r2(b.fx[f.k]*rj(f.k)*(['fixavar','variavel'].includes(f.k)?fd:1)); });
   o.ebitda=r2(o.mc-o.cmo-o.inss-o.fgts-o.pl-o.inssPl-Object.values(o.fx).reduce((a,v)=>a+v,0)); o.imob=r2(b.imob*rj('variavel')*fd);
   o.base=reg==='p'?r2(rec*A.pres):r2(Math.max(0,o.ebitda+o.imob)); o.irpj=r2(o.base*A.irpj); o.adic=r2(Math.max(0,o.base-A.lim)*A.adic); o.csll=r2(o.base*A.csll); o.ir=r2(o.irpj+o.adic+o.csll);
   o.ll=r2(o.ebitda-o.ir); o.sobra=r2(o.ll-o.dist); o.trib=r2(o.iss+o.cbs+o.inss+o.inssPl+o.ir); return o; }
+const prPct=(b,G,i)=>prCols(b,G,G.eq)[i*2].cmo/G.fat[i]*100;
 const prMil=v=>{ const k=v/1000; return `R$ ${p27Num(k,Number.isInteger(k)?0:1)} mil`; };
-const prCols=(b,G,eq)=>G.fat.flatMap(f=>PR_REG.map(([k])=>Object.assign(prCalc(b,f,k,G,eq),{k})));
-function prCards(b,G){ const q=G.per==='ano'?12:1, C=prCols(b,G,G.eq);
+/* % da mão de obra digitado no DRE (G.cmo, um por faturamento): vale no lugar da hipótese. A folha do INSS e do FGTS muda na mesma proporção.
+   sim=1 usa o digitado; sem ele, a hipótese pura (para comparar). */
+const prSim=G=>G.cmo.some(v=>v!==null);
+const prCols=(b,G,eq,sim)=>G.fat.flatMap((f,i)=>PR_REG.map(([k])=>Object.assign(prCalc(b,f,k,{...G,cp:sim?G.cmo[i]:null},eq),{k})));
+const prHipT=e=>PR_EQ.find(x=>x[0]===e)[1].toLowerCase();
+const prTit=G=>prSim(G)?'mão de obra simulada':prHipT(G.eq);
+/* A segunda hipótese, para comparar: com simulação, é a mesma hipótese sem ela. */
+const prOutra=G=>prSim(G)?{eq:G.eq,t:prHipT(G.eq)+', sem a simulação'}:{eq:G.eq===0?100:0,t:prHipT(G.eq===0?100:0)};
+const prNeg=v=>`${v>0?'+':v<0?'-':''}${brl(Math.abs(v))}`;
+function prCards(b,G){ const q=G.per==='ano'?12:1, C=prCols(b,G,G.eq,1);
   return `<div class="pr-cards">${G.fat.map((f,i)=>{ const P=C[i*2], R=C[i*2+1], d=simR2(R.ll-P.ll), td=v=>`<td>${simNeg(simR2(v*q))}</td>`, ln=(t,k,c)=>`<tr${c?` class="${c}"`:''}><td>${t}</td>${td(P[k])}${td(R[k])}</tr>`;
     return `<div class="pr-cd"><h3>Faturamento de ${prMil(f)} por mês</h3><table><thead><tr><th></th><th>Presumido</th><th>Real</th></tr></thead><tbody>${ln('Tributos e INSS','trib')}${ln('EBITDA','ebitda')}${ln('Lucro líquido','ll','pr-l')}${ln('Fica na empresa após a retirada','sobra')}</tbody></table><p>${d?`O <b>Lucro ${d>0?'Real':'Presumido'}</b> ${Math.max(P.ll,R.ll)<0?'perde':'deixa'} ${brl(Math.abs(simR2(d*q)))} a ${Math.max(P.ll,R.ll)<0?'menos':'mais'} por ${q>1?'ano':'mês'}.`:'Os dois regimes empatam.'}</p></div>`; }).join('')}</div>`; }
 function prHip(b,G){ const q=G.per==='ano'?12:1;
   return `<div class="tscroll"><table class="t pr-t"><thead><tr><th rowspan="2">Lucro líquido, conforme a mão de obra</th>${G.fat.map(f=>`<th class="pr-g" colspan="2">${prMil(f)}</th>`).join('')}</tr><tr>${G.fat.map(()=>'<th class="r pr-p">Presumido</th><th class="r">Real</th>').join('')}</tr></thead><tbody>
-    ${PR_EQ.map(([e,t])=>{ const C=prCols(b,G,e); return `<tr${e===G.eq?' style="background:var(--accent-soft)"':''}><td class="cell-main">${t}<div class="cell-sub">Mão de obra: ${G.fat.map((f,i)=>pct(f?C[i*2].cmo/f:0)).join(', ')} do faturamento</div></td>${C.map((o,i)=>`<td class="r${i%2?'':' pr-p'}">${simNeg(simR2(o.ll*q))}</td>`).join('')}</tr>`; }).join('')}
+    ${[...PR_EQ.map(([e,t])=>[e,t,0]),...(prSim(G)?[[G.eq,'Mão de obra simulada no DRE',1]]:[])].map(([e,t,sm])=>{ const C=prCols(b,G,e,sm); return `<tr${(prSim(G)?sm:e===G.eq)?' style="background:var(--accent-soft)"':''}><td class="cell-main">${t}<div class="cell-sub">Mão de obra: ${G.fat.map((f,i)=>pct(f?C[i*2].cmo/f:0)).join(', ')} do faturamento</div></td>${C.map((o,i)=>`<td class="r${i%2?'':' pr-p'}">${simNeg(simR2(o.ll*q))}</td>`).join('')}</tr>`; }).join('')}
   </tbody></table></div><p class="note">A linha destacada é a hipótese usada nos cartões e no DRE. "Mesma equipe" só vale se a equipe atual der conta de todo o serviço.</p>`; }
-function prDre(b,G,eq){ const an=G.per==='ano', q=an?12:1, C=prCols(b,G,eq), HL='background:var(--surface-2)', MC='background:var(--accent-soft)', RS=MC+';font-weight:600';
-  const lin=(t,d,f,o={})=>`<tr${o.st?` style="${o.st}"`:''}${o.s?' class="pr-s"':''}><td${o.s?'':' class="cell-main"'}>${t}${d?`<div class="cell-sub">${d}</div>`:''}</td>${C.map((c,i)=>{ const v=f(c), n=v===null; return `<td class="r${i%2?'':' pr-p'}">${n?'<span class="note">não usa</span>':simNeg(simR2(v*q))}${n||o.np?'':`<div class="cell-sub">${pct(c.rec?v/c.rec:0)}</div>`}</td>`; }).join('')}</tr>`;
+function prDre(b,G,eq,sim){ const an=G.per==='ano', q=an?12:1, C=prCols(b,G,eq,sim), H=prCols(b,G,eq), on=sim&&prSim(G), p2=v=>p27Num(v*100,2), HL='background:var(--surface-2)', MC='background:var(--accent-soft)', RS=MC+';font-weight:600';
+  const lin=(t,d,f,o={})=>`<tr${o.st?` style="${o.st}"`:''}${o.s?' class="pr-s"':''}><td${o.s?'':' class="cell-main"'}>${t}${d?`<div class="cell-sub">${d}</div>`:''}</td>${C.map((c,i)=>{ const v=f(c), n=v===null; return `<td class="r${i%2?'':' pr-p'}">${n?'<span class="note">não usa</span>':simNeg(simR2(v*q))}${n||o.np?'':o.ed?`<div class="row pr-ed sm-np"><input class="p27-in" id="pr_cmo${i}" data-chg="pr" data-k="cmo${i>>1}" inputmode="decimal" aria-label="Mão de obra em % do faturamento de ${prMil(G.fat[i>>1])}, ${i%2?'Real':'Presumido'}" value="${p2(v/c.rec)}">%</div><div class="cell-sub pr-pr">${pct(v/c.rec)}</div>`:`<div class="cell-sub">${pct(c.rec?v/c.rec:0)}</div>`}</td>`; }).join('')}</tr>`;
   const sub=(t,f)=>lin(t,'',f,{s:1,np:1}), A=PR_ALQ, fx=P27_FIX.filter(f=>f.k!=='cmo'&&Math.abs(b.fx[f.k])>0.004), dn={fixa:'aluguel, administrativas e honorários, sem o pró-labore', variavel:'manutenções, terceirizados e imobilizado'};
   return `<div class="tscroll"><table class="t pr-t"><thead><tr><th rowspan="2">${an?'Total em 12 meses':'Média por mês'}</th>${G.fat.map(f=>`<th class="pr-g" colspan="2">Faturamento de ${prMil(f)}/mês</th>`).join('')}</tr><tr>${G.fat.map(()=>'<th class="r pr-p">Presumido</th><th class="r">Real</th>').join('')}</tr></thead><tbody>
     ${lin('Faturamento bruto','',c=>c.rec,{st:HL,np:1})}
     ${lin('(−) ISS',`${p27Num(A.iss*100,1)}%`,c=>c.iss)}
-    ${lin('(−) CBS e IBS líquidos',G.cbs==='fora'?'o cliente paga os 10,5% além do preço; o crédito dos insumos fica com a empresa':'10,5% do faturamento menos 10,5% dos insumos',c=>c.cbs)}
+    ${lin('(−) CBS e IBS líquidos',G.cbs==='fora'?'o cliente paga os 10,5% além do preço; o crédito dos insumos fica com a empresa':'10,4% + 0,1% do faturamento, menos o crédito dos insumos',c=>c.cbs)}
     ${b.perdas>0.004?lin('(−) Perdas','',c=>c.perdas):''}
     ${lin('(=) Receita líquida','',c=>c.rl,{st:HL})}
     ${lin('(−) Custos variáveis · insumos','',c=>c.cv)}${lin('(−) Custos variáveis · outros','cartão, antecipação, frete e motoboy',c=>c.co)}
     ${lin('(=) Margem de contribuição','',c=>c.mc,{st:MC})}
-    ${lin('(−) Mão de obra (CMO)','',c=>c.cmo)}${lin('(−) INSS patronal da folha',`${p27Num(A.folha*100,1)}% sobre salários, extras, 13º, férias e rescisões`,c=>c.inss)}${+G.fgts?lin('(−) FGTS da folha','8% sobre a mesma base do INSS',c=>c.fgts):''}
+    ${lin('(−) Mão de obra (CMO)',on?`simulada; na hipótese "${prHipT(eq)}": ${G.fat.map((f,i)=>pct(H[i*2].cmo/f)).join(', ')}`:sim?'<span class="sm-np">mude o % na própria linha</span>':'',c=>c.cmo,{ed:sim})}${lin('(−) INSS patronal da folha',`${p27Num(A.folha*100,1)}% sobre salários, extras, 13º, férias e rescisões`,c=>c.inss)}${+G.fgts?lin('(−) FGTS da folha','8% sobre a mesma base do INSS',c=>c.fgts):''}
     ${lin('(−) Pró-labore dos sócios',`${p27Num(G.soc)} × ${brl(+G.sm)}${G.exc==='pl'?', mais a retirada que não cabe no lucro':''}`,c=>c.pl)}${lin('(−) INSS do pró-labore','20%',c=>c.inssPl)}
     ${fx.map(f=>lin('(−) '+f.t,dn[f.k]||'',c=>c.fx[f.k])).join('')}
     ${lin('(=) EBITDA','resultado operacional',c=>c.ebitda,{st:RS})}
@@ -2026,34 +2036,56 @@ function prDre(b,G,eq){ const an=G.per==='ano', q=an?12:1, C=prCols(b,G,eq), HL=
     ${lin('Base do IRPJ e da CSLL','Presumido: 32% da receita. Real: EBITDA mais a compra de máquinas, que não abate de uma vez',c=>c.base,{np:1})}
     ${lin('EBITDA pelo critério do DRE de hoje','com a retirada inteira dos sócios como despesa',c=>simR2(c.ebitda-c.dist))}
   </tbody></table></div>`; }
-/* Só os tributos, em R$ e em % do faturamento (taxa efetiva). O FGTS fica à parte: é encargo do funcionário, não imposto. A parte do IBS sai do valor líquido na proporção das alíquotas. */
-function prCarga(b,G){ const an=G.per==='ano', q=an?12:1, C=prCols(b,G,G.eq), A=PR_ALQ, r2=simR2, ibs=c=>r2(c.cbs*A.ibs/(A.cbs+A.ibs)), tx=(v,c)=>c.rec?v/c.rec:0, p2=v=>p27Num(v*100,2)+'%', HL='background:var(--surface-2);font-weight:600', RS='background:var(--accent-soft);font-weight:600';
+/* Só os tributos, em R$ e em % do faturamento (taxa efetiva). O FGTS fica à parte: é encargo do funcionário, não imposto.  */
+function prCarga(b,G){ const an=G.per==='ano', q=an?12:1, C=prCols(b,G,G.eq,1), r2=simR2, tx=(v,c)=>c.rec?v/c.rec:0, p2=v=>p27Num(v*100,2)+'%', HL='background:var(--surface-2);font-weight:600', RS='background:var(--accent-soft);font-weight:600';
   const lin=(t,d,f,st)=>`<tr${st?` style="${st}"`:''}><td class="cell-main">${t}${d?`<div class="cell-sub">${d}</div>`:''}</td>${C.map((c,i)=>`<td class="r${i%2?'':' pr-p'}"><b>${p2(tx(f(c),c))}</b><div class="cell-sub">${simNeg(r2(f(c)*q))}</div></td>`).join('')}</tr>`;
-  const imp=c=>r2(c.iss+c.cbs+c.ir), ds=e=>{ const K=prCols(b,G,e); return G.fat.map((f,i)=>`${p27Num(tx(r2(K[i*2+1].trib-K[i*2].trib),K[i*2])*100,2)} com ${prMil(f)}`).join('; '); }, hip=e=>PR_EQ.find(x=>x[0]===e)[1].toLowerCase(), ou=G.eq===0?100:0;
+  const imp=c=>r2(c.iss+c.cbs+c.ir), ds=(e,sm)=>{ const K=prCols(b,G,e,sm); return G.fat.map((f,i)=>`${p27Num(tx(r2(K[i*2+1].trib-K[i*2].trib),K[i*2])*100,2)} com ${prMil(f)}`).join('; '); }, ou=prOutra(G);
   return `<div class="tscroll"><table class="t pr-t"><thead><tr><th rowspan="2">% do faturamento e valor ${an?'em 12 meses':'por mês'}</th>${G.fat.map(f=>`<th class="pr-g" colspan="2">Faturamento de ${prMil(f)}/mês</th>`).join('')}</tr><tr>${G.fat.map(()=>'<th class="r pr-p">Presumido</th><th class="r">Real</th>').join('')}</tr></thead><tbody>
-    ${lin('ISS','',c=>c.iss)}${lin('CBS','já com o crédito dos insumos',c=>r2(c.cbs-ibs(c)))}${lin('IBS','já com o crédito dos insumos',ibs)}${lin('IRPJ','15% da base mais o adicional de 10%',c=>r2(c.irpj+c.adic))}${lin('CSLL','9% da base',c=>c.csll)}
+    ${lin('ISS','',c=>c.iss)}${lin('CBS','já com o crédito dos insumos',c=>c.v_cbs)}${lin('IBS','já com o crédito dos insumos',c=>c.v_ibs)}${lin('IRPJ','15% da base mais o adicional de 10%',c=>r2(c.irpj+c.adic))}${lin('CSLL','9% da base',c=>c.csll)}
     ${lin('Impostos sobre vendas e lucro','',imp,HL)}
     ${lin('INSS patronal da folha','',c=>c.inss)}${lin('INSS do pró-labore','',c=>c.inssPl)}
     ${lin('Total de tributos e INSS','o mesmo total do DRE acima',c=>c.trib,RS)}
     ${+G.fgts?lin('FGTS da folha','encargo do funcionário, não é imposto',c=>c.fgts)+lin('Total com o FGTS','',c=>r2(c.trib+c.fgts),HL):''}
   </tbody></table></div>
   <ul class="sm-ler" style="margin-top:12px"><li><b>De cada R$ 100,00 vendidos, vão para tributos e INSS:</b> ${G.fat.map((f,i)=>`${brl(r2(tx(C[i*2].trib,C[i*2])*100))} no Presumido e ${brl(r2(tx(C[i*2+1].trib,C[i*2+1])*100))} no Real, com ${prMil(f)}`).join('; ')}.</li>
-    <li><b>Diferença do Real para o Presumido, em pontos percentuais do faturamento:</b> ${ds(G.eq)}. Na hipótese "${hip(ou)}": ${ds(ou)}.</li></ul>`; }
-function prLeitura(b,G){ const C=prCols(b,G,G.eq), li=[], r=v=>v>=0?`lucro de <b>${brl(v)}</b>`:`<b class="neg-t">prejuízo de ${brl(-v)}</b>`;
+    <li><b>Diferença do Real para o Presumido, em pontos percentuais do faturamento:</b> ${ds(G.eq,1)}. Na hipótese "${ou.t}": ${ds(ou.eq)}.</li></ul>`; }
+/* Diferença entre o que foi digitado e a hipótese pura. */
+function prEfeito(b,G){ const q=G.per==='ano'?12:1, r2=simR2, S=prCols(b,G,G.eq,1), H=prCols(b,G,G.eq);
+  const lin=(t,f,st)=>`<tr${st?` style="${st}"`:''}><td class="cell-main">${t}</td>${S.map((c,i)=>{ const x=r2(f(H[i])*q), y=r2(f(c)*q); return `<td class="r${i%2?'':' pr-p'}"><b>${prNeg(r2(y-x))}</b><div class="cell-sub">de ${simNeg(x)}<br>para ${simNeg(y)}</div></td>`; }).join('')}</tr>`;
+  return `<div class="tscroll"><table class="t pr-t"><thead><tr><th rowspan="2">Diferença ${q>1?'em 12 meses':'por mês'}</th>${G.fat.map((f,i)=>`<th class="pr-g" colspan="2">${prMil(f)}: mão de obra de ${p27Num(H[i*2].cmo/f*100,2)}% para ${p27Num(S[i*2].cmo/f*100,2)}%</th>`).join('')}</tr><tr>${G.fat.map(()=>'<th class="r pr-p">Presumido</th><th class="r">Real</th>').join('')}</tr></thead><tbody>
+    ${lin('Mão de obra (CMO)',c=>c.cmo)}${lin(+G.fgts?'INSS e FGTS da folha':'INSS da folha',c=>r2(c.inss+c.fgts))}${lin('EBITDA',c=>c.ebitda)}${lin('IRPJ e CSLL',c=>c.ir)}${lin('Lucro líquido',c=>c.ll,'background:var(--accent-soft)')}${lin('Retirada que o resultado permite',c=>c.poss)}
+  </tbody></table></div><p class="note">Comparação com a hipótese "${prHipT(G.eq)}".</p>`; }
+/* A conta de cada imposto, escrita com os mesmos números arredondados que o cálculo usa: refazendo à mão, dá o valor do DRE. */
+function prContas(b,G){ const C=prCols(b,G,G.eq,1), A=PR_ALQ, r2=simR2, m=v=>v<0?`-${fmoney(-v)}`:fmoney(v), pc=(v,d=1)=>p27Num(v*100,d)+'%', ln=l=>l.map(x=>`<div>${x}</div>`).join('');
+  const lin=(t,d,f)=>`<tr><td class="cell-main">${t}<div class="cell-sub">${d}</div></td>${G.fat.map((x,i)=>`<td class="pr-p">${f(C[i*2],C[i*2+1])}</td>`).join('')}</tr>`, eq=v=>`<b>= ${brl(v)}</b>`;
+  const vat=k=>c=>ln([G.cbs==='fora'?'Venda: o cliente paga além do preço':`Venda: ${m(c.rec)} × ${pc(A[k])} = ${m(c['d_'+k])}`,`Crédito: ${m(c.cv)} × ${pc(A[k])} = ${m(c['c_'+k])}`,`${m(c['d_'+k])} − ${m(c['c_'+k])} <b>= ${c['v_'+k]<0?'-':''}${brl(Math.abs(c['v_'+k]))}</b>`]);
+  const irpj=o=>[`Imposto: ${m(o.base)} × ${pc(A.irpj,0)} = ${m(o.irpj)}`, o.adic?`Adicional: (${m(o.base)} − ${m(A.lim)}) × ${pc(A.adic,0)} = ${m(o.adic)}`:`Adicional: zero, a base não passa de ${m(A.lim)}`, `${m(o.irpj)} + ${m(o.adic)} ${eq(r2(o.irpj+o.adic))}`];
+  const bR=o=>{ const v=r2(o.ebitda+o.imob); return `EBITDA ${m(o.ebitda)} + máquinas ${m(o.imob)} = ${m(v)}`; }, zero='<b>Sem lucro, sem imposto = R$ 0,00</b>';
+  return `<div class="tscroll"><table class="t pr-t pr-ct"><thead><tr><th>Conta por mês</th>${G.fat.map(f=>`<th class="pr-p">Faturamento de ${prMil(f)}</th>`).join('')}</tr></thead><tbody>
+    ${lin('ISS','igual nos dois regimes',c=>`${m(c.rec)} × ${pc(A.iss)} ${eq(c.iss)}`)}
+    ${lin('CBS','igual nos dois regimes; o crédito é sobre os insumos do DRE',vat('cbs'))}
+    ${lin('IBS','igual nos dois regimes; o crédito é sobre os insumos do DRE',vat('ibs'))}
+    ${lin('IRPJ no Presumido','a base é 32% do faturamento, com ou sem lucro',p=>ln([`Base: ${m(p.rec)} × ${pc(A.pres,0)} = ${m(p.base)}`,...irpj(p)]))}
+    ${lin('CSLL no Presumido','mesma base do IRPJ',p=>`${m(p.base)} × ${pc(A.csll,0)} ${eq(p.csll)}`)}
+    ${lin('IRPJ no Real','a base é o lucro: EBITDA mais a compra de máquinas, que não abate de uma vez',(p,r)=>ln(r.base?[`Base: ${bR(r)}`,...irpj(r)]:[`Base: ${bR(r)}`,zero]))}
+    ${lin('CSLL no Real','mesma base do IRPJ',(p,r)=>r.base?`${m(r.base)} × ${pc(A.csll,0)} ${eq(r.csll)}`:zero)}
+  </tbody></table></div>${G.per==='ano'?'<p class="note">O DRE está em 12 meses: multiplique cada valor por 12.</p>':''}`; }
+function prLeitura(b,G){ const C=prCols(b,G,G.eq,1), li=[], r=v=>v>=0?`lucro de <b>${brl(v)}</b>`:`<b class="neg-t">prejuízo de ${brl(-v)}</b>`;
   G.fat.forEach((f,i)=>{ const P=C[i*2], R=C[i*2+1]; li.push(`<b>${prMil(f)}:</b> ${r(P.ll)} por mês no Presumido e ${r(R.ll)} no Real.`); });
   li.push(`<b>Por que os regimes se separam:</b> o Presumido cobra IRPJ e CSLL sobre 32% da receita, mesmo com lucro menor ou prejuízo. O Real cobra sobre o lucro que existir. ISS, CBS, IBS e INSS são iguais nos dois.`);
   const L=G.fat.flatMap((f,i)=>PR_REG.map(([k,t],j)=>({f,t,o:C[i*2+j]}))), onde=l=>l.map(x=>`${prMil(x.f)} no ${x.t.replace('Lucro ','')}`).join(', '), falta=L.filter(x=>x.o.dist+x.o.extra>x.o.cabe+0.004);
   if(falta.length){ const d=falta[0].o.dist+falta[0].o.extra, todos=falta.length===6; li.push(`<b>Retirada dos sócios:</b> ${todos?'em nenhum dos seis cenários o lucro cobre':'o lucro não cobre'} a distribuição de ${brl(d)} por mês${todos?'':` em ${onde(falta)}`}. Sem lucros acumulados, só se distribui o lucro do período.`);
     li.push(G.exc==='pl'?`<b>Como foi tratado:</b> nesses cenários, a retirada que não cabe virou pró-labore. A empresa paga 20% de INSS sobre ela, e o EBITDA e o lucro líquido caem. O sócio ainda tem INSS e IR descontados, que não entram aqui.`:`<b>Atenção:</b> aqui a retirada inteira aparece como distribuição, mesmo onde não há lucro. A linha "Retirada que o resultado permite" mostra o limite de cada cenário.`); }
   return `<ul class="sm-ler">${li.map(x=>`<li>${x}</li>`).join('')}</ul>`; }
-function prPainel(b,G){ const hip=e=>PR_EQ.find(x=>x[0]===e)[1].toLowerCase(), ou=G.eq===0?100:0;
+function prPainel(b,G){ const ou=prOutra(G), sm=prSim(G);
   const per=`<div class="chips sm-np" role="group" aria-label="Período">${[['mes','Por mês'],['ano','No ano']].map(([k,t])=>`<button type="button" data-act="prPer" data-v="${k}" aria-pressed="${G.per===k}">${t}</button>`).join('')}</div>`;
-  return `<div class="card sm-c"><div class="card-h"><h2>Resultado por faixa de faturamento</h2>${per}</div><p class="note" style="margin-top:0">Hipótese da mão de obra: ${hip(G.eq)}.</p>${prCards(b,G)}</div>
+  return `<div class="card sm-c"><div class="card-h"><h2>Resultado por faixa de faturamento</h2>${per}</div><p class="note" style="margin-top:0">${sm?'Mão de obra simulada: '+G.fat.map((f,i)=>`${p27Num((G.cmo[i]===null?prPct(b,G,i):G.cmo[i]),2)}% com ${prMil(f)}`).join(', '):'Hipótese da mão de obra: '+prHipT(G.eq)}.</p>${prCards(b,G)}</div>
   <div class="card sm-c"><div class="card-h"><h2>O que os cenários mostram</h2></div>${prLeitura(b,G)}</div>
   <div class="card sm-c"><div class="card-h"><h2>E se a equipe crescer menos que as vendas?</h2></div>${prHip(b,G)}</div>
-  <div class="card sm-c pr-pg"><div class="card-h"><h2>DRE projetado · ${hip(G.eq)}</h2></div>${prDre(b,G,G.eq)}</div>
-  <div class="card sm-c pr-pg pr-so"><div class="card-h"><h2>DRE projetado · ${hip(ou)}</h2></div>${prDre(b,G,ou)}</div>
-  <div class="card sm-c pr-pg pr-ci"><div class="card-h"><h2>Carga tributária sobre o faturamento · ${hip(G.eq)}</h2></div>${prCarga(b,G)}</div>`; }
+  <div class="card sm-c pr-pg"><div class="card-h"><h2>DRE projetado · ${prTit(G)}</h2><div class="chips sm-np" role="group" aria-label="Simular a mão de obra"><button type="button" data-act="prCmo" data-v="2">Mão de obra: menos 2 pontos</button><button type="button" data-act="prCmo" data-v="5">Menos 5 pontos</button>${sm?'<button type="button" data-act="prCmo" data-v="0">Voltar ao % original</button>':''}</div></div>${prDre(b,G,G.eq,1)}</div>
+  ${sm?`<div class="card sm-c pr-ef"><div class="card-h"><h2>Efeito da simulação da mão de obra</h2></div>${prEfeito(b,G)}</div>`:''}
+  <div class="card sm-c pr-pg pr-so"><div class="card-h"><h2>DRE projetado · ${ou.t}</h2></div>${prDre(b,G,ou.eq)}</div>
+  <div class="card sm-c pr-pg pr-ci"><div class="card-h"><h2>Carga tributária sobre o faturamento · ${prTit(G)}</h2></div>${prCarga(b,G)}</div>`; }
 function vProj27(){ const G=prCfg(), M=p27Dados(); delete M.__est; const cur=hoje().slice(0,7), meses=Object.keys(M).filter(ym=>M[ym].rec>0).sort();
   if(!meses.length) return `<div class="card">${vazio('Sem lançamentos para projetar','A projeção usa as receitas e despesas lançadas por competência, como no DRE.')}</div>`;
   const b=prBase(), mc=`<div class="chips sm-np" role="group" aria-label="Meses da base">${meses.map(ym=>`<button type="button" data-act="p27Mes" data-v="${ym}" aria-pressed="${!!b&&b.ms.includes(ym)}">${ymLbl(ym)}</button>`).join('')}</div>`;
@@ -2064,7 +2096,7 @@ function vProj27(){ const G=prCfg(), M=p27Dados(); delete M.__est; const cur=hoj
   <div class="card sm-c sm-np"><div class="card-h"><h2>Premissas</h2><span class="hint">Base: média de ${horaPeriodo(b.ms)}, a mesma do Planejamento 2027</span></div>${mc}
     ${ab.length?`<div class="warnbox" style="margin-top:12px"><b>${horaPeriodo(ab)} ainda está em aberto e entra na média.</b> Com despesas por lançar, os cenários parecem melhores do que são.</div>`:''}
     <div class="sm-prem">${G.fat.map((f,i)=>`<div class="f"><label for="pr_fat${i}">Faturamento ${i+1}, por mês</label><div class="row">R$ ${inp('fat'+i,fmoney(f),120)}</div></div>`).join('')}</div>
-    <div class="sm-prem"><div class="f"><span>Mão de obra da oficina</span>${ch('eq',PR_EQ.map(([v,t])=>[v,t.replace('Equipe cresce','Cresce')]))}</div>
+    <div class="sm-prem"><div class="f"><span>Mão de obra da oficina</span>${ch('eq',PR_EQ.map(([v,t])=>[v,t.replace('Equipe cresce','Cresce')]))}${prSim(G)?'<p class="note" style="margin:6px 0 0">Está valendo o % digitado no DRE. Escolha uma hipótese para voltar a ela.</p>':''}</div>
       <div class="f"><span>Despesas fixas-variáveis e variáveis</span>${ch('eqd',[[0,'No valor de hoje'],[100,'Crescem com as vendas']])}</div>
       <div class="f"><span>FGTS</span>${ch('fgts',[[1,'Calcular 8% da folha'],[0,'Só o que está lançado']])}</div>
       <div class="f"><span>CBS e IBS (10,5%)</span>${ch('cbs',[['dentro','Saem do preço'],['fora','O cliente paga além do preço']])}</div></div>
@@ -2072,7 +2104,7 @@ function vProj27(){ const G=prCfg(), M=p27Dados(); delete M.__est; const cur=hoj
       <div class="f"><span>Retirada que não cabe no lucro</span>${ch('exc',[['dist','Mostrar como distribuição'],['pl','Tratar como pró-labore']])}</div>
       <div class="f"><label for="pr_soc">Sócios com pró-labore</label><div class="row">${inp('soc',p27Num(+G.soc),56)}</div></div><div class="f"><label for="pr_sm">Salário mínimo de 2027</label><div class="row">R$ ${inp('sm',fmoney(+G.sm),100)}</div></div></div></div>
   <div id="prR">${prPainel(b,G)}</div>
-  <div class="card sm-c"><div class="card-h"><h2>Como a conta foi feita</h2></div><ul class="sm-ler">
+  <div class="card sm-c pr-cf"><div class="card-h"><h2>Como a conta foi feita</h2></div><h3 class="pr-h3">Impostos, passo a passo</h3>${prContas(b,G)}<h3 class="pr-h3">Premissas da projeção</h3><ul class="sm-ler">
     <li><b>Hoje</b> (média de ${horaPeriodo(b.ms)}): faturamento de ${brl(b.rec)} e EBITDA de ${simNeg(b.res)}, com a retirada média lançada dos sócios (${brl(b.pl)}) como despesa e sem impostos sobre as vendas e o lucro.</li>
     <li><b>Custos:</b> insumos em ${pct(b.cvP)} e outros custos em ${pct(b.coP)} do faturamento, como hoje. ${+G.eqd?'Despesas fixas no valor de hoje; fixas-variáveis e variáveis crescem com as vendas':'As despesas ficam no valor de hoje e não crescem com as vendas'}, com os reajustes do Planejamento 2027: salários ${rj('cmo')} e despesas fixas ${rj('fixa')}.</li>
     <li><b>Sócios:</b> na projeção, da retirada de ${brl(G.ret===null?PR_RET:+G.ret)} por mês, ${p27Num(+G.soc)} × 1 salário mínimo (${brl(+G.sm)}) é pró-labore com INSS. O resto sai como distribuição de lucros, depois do lucro líquido${G.exc==='pl'?'; onde o lucro não cobre, vira pró-labore, com INSS de 20%':''}. A empresa não tem lucros acumulados. Lucro acima de R$ 50 mil no mês para o mesmo sócio tem retenção de 10%.</li>
@@ -2080,9 +2112,10 @@ function vProj27(){ const G=prCfg(), M=p27Dados(); delete M.__est; const cur=hoj
     <li><b>Tributos de 2027:</b> ISS 2,5% (Portão), CBS 10,4% e IBS 0,1% com crédito sobre os insumos, INSS patronal de 28,8% (20% + RAT 3% + terceiros 5,8%). A cobrança da CBS começa em março; até fevereiro valem PIS e Cofins.</li>
     <li><b>Limites:</b> tudo tratado como serviço e como uma empresa só. No Real, despesa sem nota não abate imposto. Confirmar folha registrada e enquadramento com o contador.</li></ul></div>
   <div class="p27-ft"><a href="https://www.financeconsultoria.pro" target="_blank" rel="noopener">${P27_FINLOGO}</a><div>Projeção desenvolvida por <b>Finance Consultoria Empresarial</b> · Rogério Müller<br><a href="https://www.financeconsultoria.pro" target="_blank" rel="noopener">www.financeconsultoria.pro</a></div></div>`; }
-CHG.pr=el=>{ const G=prCfg(), k=el.dataset.k, v=Math.max(0,parseNum(el.value)), t=el.value.trim(); if(k.startsWith('fat')){ if(v>0) G.fat[+k.slice(3)]=v; } else if(k==='ret') G.ret=t?v:null; else if(k==='soc') G.soc=Math.round(v); else if(v>0) G[k]=v; p27Salvar(); render(); };
-ACT.prSet=el=>{ const k=el.dataset.k, v=el.dataset.v; prCfg()[k]=k==='cbs'||k==='exc'?v:+v; p27Salvar(); render(); const n=document.querySelector(`[data-act="prSet"][data-k="${k}"][data-v="${v}"]`); if(n) n.focus({preventScroll:true}); };
+CHG.pr=el=>{ const G=prCfg(), k=el.dataset.k, v=Math.max(0,parseNum(el.value)), t=el.value.trim(); if(k.startsWith('fat')){ if(v>0) G.fat[+k.slice(3)]=v; } else if(k.startsWith('cmo')){ const i=+k.slice(3), b=prBase(); G.cmo[i]=!t||Math.abs(v-Math.round(prPct(b,G,i)*100)/100)<0.005?null:Math.min(100,v); } else if(k==='ret') G.ret=t?v:null; else if(k==='soc') G.soc=Math.round(v); else if(v>0) G[k]=v; p27Salvar(); render(); };
+ACT.prSet=el=>{ const k=el.dataset.k, v=el.dataset.v; prCfg()[k]=k==='cbs'||k==='exc'?v:+v; if(k==='eq') P27.pr.cmo=[null,null,null]; p27Salvar(); render(); const n=document.querySelector(`[data-act="prSet"][data-k="${k}"][data-v="${v}"]`); if(n) n.focus({preventScroll:true}); };
 ACT.prPer=el=>{ prCfg().per=el.dataset.v; p27Salvar(); render(); };
+ACT.prCmo=el=>{ const G=prCfg(), v=+el.dataset.v, b=prBase(); G.cmo=G.fat.map((f,i)=>v?Math.max(0,Math.round((prPct(b,G,i)-v)*100)/100):null); p27Salvar(); render(); const n=document.querySelector(`[data-act="prCmo"][data-v="${v||2}"]`); if(n) n.focus({preventScroll:true}); };
 ACT.prZera=()=>{ P27.pr=PR_PADRAO(); p27Salvar(); render(); };
 ACT.prPrint=()=>ACT.p27Print();
 
