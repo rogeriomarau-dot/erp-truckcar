@@ -62,15 +62,9 @@ button,input,select,textarea{font:inherit;color:inherit}
 .nav button[aria-current="page"]{background:var(--side-act);color:var(--side-hi);box-shadow:inset 3px 0 0 var(--accent)}
 .nav button:focus-visible{outline:2px solid var(--accent)}
 .main{min-width:0;display:flex;flex-direction:column}
-.teto-btn{display:inline-flex;flex-direction:column;align-items:flex-start;gap:2px;padding:5px 12px;border-radius:10px;border:1.5px solid #e0a41c;background:#f5b82e;color:#1f2430;cursor:pointer;font:inherit;line-height:1.15;text-align:left;flex:0 0 auto;margin-right:auto;margin-left:6px;box-shadow:0 1px 3px rgba(0,0,0,.12)}
-.topbar #title{flex:0 0 auto;overflow:visible}
+.topbar .iconbtn,.topbar .usr,.topbar .sync{flex-shrink:0}
+@media (max-width:760px){.topbar #title{white-space:normal;font-size:18px;line-height:1.15;overflow-wrap:anywhere}}
 @media (max-width:1100px){.topbar .sync{display:none}}
-.teto-btn:hover{background:#eaa917}
-.teto-btn small{font-size:10px;letter-spacing:.07em;text-transform:uppercase;color:#4a3b10;font-weight:700}
-.teto-btn b{font-family:var(--f-num);font-size:13.5px;font-weight:700;color:#1f2430;white-space:nowrap}.teto-btn small{white-space:nowrap}.teto-btn .tb-bar{display:block;width:100%;height:4px;border-radius:3px;background:rgba(0,0,0,.18);overflow:hidden}.teto-btn .tb-bar i{display:block;height:100%;background:#1f2430}
-.teto-btn.warn{background:#f08c00;border-color:#d97a00}.teto-btn.warn:hover{background:#e07f00}
-.teto-btn.neg{background:var(--neg);border-color:var(--neg)}.teto-btn.neg:hover{filter:brightness(.95)}.teto-btn.neg small,.teto-btn.neg b{color:#fff}.teto-btn.neg .tb-bar{background:rgba(255,255,255,.3)}.teto-btn.neg .tb-bar i{background:#fff}
-@media (max-width:760px){.teto-btn{min-width:0}.teto-btn small{display:none}}
 .topbar{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;background:var(--surface);border-bottom:1px solid var(--line);display:flex;align-items:center;gap:10px;padding-block:10px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
 .topbar h1{font-size:24px;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .iconbtn{min-height:42px;min-width:42px;display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:0 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface-2);color:var(--muted);font-weight:600;cursor:pointer}
@@ -663,7 +657,6 @@ select.p27-in{font-family:inherit;text-align:left}
     <header class="topbar">
       <button class="iconbtn menu-btn" type="button" id="btnMenu" aria-label="Abrir menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg></button>
       <h1 id="title">Dashboard</h1>
-      <button type="button" class="teto-btn" id="btnTeto" hidden aria-label="Teto de gastos variáveis do mês"></button>
       <span class="ro-tag" title="Seu usuário só pode consultar este módulo">Somente consulta</span>
       <span class="sync" id="syncState">Salvo neste aparelho</span>
       <span class="usr" id="usrBox" hidden><span id="usrName"></span><button type="button" id="btnSair" title="Sair do sistema">Sair</button></span>
@@ -3486,7 +3479,7 @@ ACT.verNota=el=>{ const n=S.notas.find(x=>x.id===el.dataset.id); if(!n) return;
     <div class="tscroll"><table class="t"><thead><tr><th>Duplicata</th><th>Vencimento</th><th class="r">Valor</th><th>Situação</th></tr></thead><tbody>
     ${ls.map(l=>`<tr><td>${esc(l.documento)}</td><td class="num">${dataBR(l.vencimento)}</td><td class="r">${brl(l.valor)}</td><td><span class="pill ${stL(l)}">${ST_NOME.P[stL(l)]}</span></td></tr>`).join('') || '<tr><td colspan="4" class="cell-sub">As contas a pagar desta nota foram excluídas.</td></tr>'}</tbody></table></div>`,
   `<div class="row"><button class="btn danger" data-m="del">Excluir nota</button></div><div class="row"><button class="btn primary" data-m="fechar">Fechar</button></div>`,
-  { change:el=>{ if(el.dataset.vcat!==undefined){ notaTrocarCat(n, +el.dataset.vcat, el.value); return; } if(el.dataset.teto===undefined) return; const it=n.itens[+el.dataset.teto]; if(!it) return; it.teto=el.checked; touch(n); salvarCol('notas'); atualizarTeto(); toast(el.checked?'Item incluído no teto de gastos':'Item retirado do teto de gastos'); },
+  { change:el=>{ if(el.dataset.vcat!==undefined){ notaTrocarCat(n, +el.dataset.vcat, el.value); return; } if(el.dataset.teto===undefined) return; const it=n.itens[+el.dataset.teto]; if(!it) return; it.teto=el.checked; touch(n); salvarCol('notas'); toast(el.checked?'Item incluído no teto de gastos':'Item retirado do teto de gastos'); },
     pagar:()=>{ Object.assign(F.P,{periodo:'todos',status:'todos',q:'NF '+n.numero,contas:[]}); $('#modal').hidden=true; go('pagar'); },
     del:b=>{ if(pagos){ toast('Esta nota tem duplicata paga. Estorne o pagamento antes de excluir.'); return; }
       if(!conf){ conf=true; b.textContent='Confirmar exclusão'; toast('A nota e as contas a pagar dela serão apagadas. Toque de novo para confirmar.'); return; }
@@ -5320,6 +5313,8 @@ function vConfig(){
     <div class="row" style="margin-top:12px"><label class="btn" for="logoFile" style="cursor:pointer">Trocar logo</label><input id="logoFile" type="file" accept="image/*" hidden data-chg="logo">${S.logo?`<button class="btn ghost" data-act="logoPadrao">Voltar à logo padrão</button>`:''}</div></div>
   <div class="card"><div class="card-h"><h2>Acesso</h2><span class="hint">${esc(USR?USR.email||'':'')}</span></div><p class="note" style="margin:0 0 10px">Cada pessoa entra com o próprio e-mail e senha. Usuários e permissões ficam em <button class="btn sm" data-go="usuarios">Usuários e permissões</button></p>
     <button class="btn" data-act="minhaSenha">Receber e-mail para trocar a minha senha</button></div>
+  <div class="card"><div class="card-h"><h2>Teto de gastos variáveis</h2><span class="hint">${brl(tetoValor())} por mês</span></div>
+    <button class="btn" data-act="teto">Ver ou mudar o teto de gastos</button></div>
   <div class="card"><div class="card-h"><h2>Backup</h2><span class="hint">${S.cfg.ultimoBackup?'Último backup: '+dataHora(S.cfg.ultimoBackup):'Nenhum backup feito'}</span></div>
     <div class="row"><button class="btn primary" data-act="backup">Fazer backup (.html)</button><label class="btn" for="impFile" style="cursor:pointer">Carregar backup</label><input id="impFile" type="file" accept=".html,.htm,.json,text/html,application/json" hidden data-chg="importar"></div>
     <p class="note" style="margin-top:10px">O backup é o próprio ERP em um arquivo .html, com todos os lançamentos, cadastros e o plano de contas. Para levar para outro computador, abra o arquivo lá e toque em "Carregar backup". Lançamentos que já existem não são duplicados.</p>
@@ -5428,10 +5423,6 @@ function tetoItens(ym){ const out=[];
     out.push({data:l.competencia, forn:nomePessoa(l)||'', desc:l.descricao||nomeContaL(l), doc:l.documento||'', valor:+l.valor||0, lancId:l.id}); });
   return out.sort((a,b)=>a.data.localeCompare(b.data)); }
 function tetoResumo(ym){ const its=tetoItens(ym), usado=Math.round(its.reduce((a,x)=>a+x.valor,0)*100)/100, teto=tetoValor(); return {its, usado, teto, saldo:Math.round((teto-usado)*100)/100, p:teto>0?usado/teto:0}; }
-function atualizarTeto(){ const b=$('#btnTeto'); if(!b) return; if(!USR || !algum(['pagar','rel_pagar','painel'])){ b.hidden=true; return; }
-  const R=tetoResumo(hoje().slice(0,7)); b.hidden=false; b.className='teto-btn'+(R.p>=1?' neg':R.p>=0.8?' warn':'');
-  b.innerHTML=`<small>Teto de gastos · ${MES3[+hoje().slice(5,7)-1]} · ${brl(R.teto)}</small><b>Usado ${brl(R.usado)} · ${R.saldo>=0?'Saldo '+brl(R.saldo):'Estourou '+brl(-R.saldo)}</b><span class="tb-bar"><i style="width:${Math.min(100,R.p*100).toFixed(1)}%"></i></span>`;
-  b.title=`Teto ${brl(R.teto)} · usado ${brl(R.usado)} (${pct(R.p)}) · saldo ${brl(R.saldo)}`; }
 function tetoModal(){ const ym=F.tetoMes, R=tetoResumo(ym), [y,m]=ym.split('-').map(Number), pode=nivel('pagar')==='editar';
   const corpo=`<div class="fields"><div class="f s2"><label for="tMes">Mês (competência)</label><input id="tMes" type="month" value="${ym}"></div>
       <div class="f s2"><label for="tVal">Teto mensal (R$)</label><input id="tVal" class="n" inputmode="decimal" value="${fmoney(R.teto)}"${pode?'':' disabled'}></div></div>
@@ -5443,10 +5434,10 @@ function tetoModal(){ const ym=F.tetoMes, R=tetoResumo(ym), [y,m]=ym.split('-').
     <p class="note" style="margin:8px 0 0">Entram no teto os itens marcados como <b>"Teto"</b> ao lançar a compra: na importação do XML, em <b>Ver itens da nota</b> ou, em conta a pagar sem itens, na caixa "Faz parte do teto de gastos". Conta pelo mês de competência (data da nota) e recomeça todo mês.</p>`;
   abrirModal('Teto de gastos variáveis', corpo, `<span></span><div class="row">${pode?'<button class="btn" data-m="salvar">Salvar teto</button>':''}<button class="btn primary" data-m="fechar">Fechar</button></div>`, {
     change:el=>{ if(el.id==='tMes'&&el.value){ F.tetoMes=el.value; fecharModal(); tetoModal(); } },
-    salvar:()=>{ const v=parseNum(mv('tVal')); if(!(v>=0)){ toast('Informe o valor do teto.'); return; } S.cfg.teto=Object.assign({},S.cfg.teto||{},{valor:v}); salvarDoc('geral'); toast('Teto mensal: '+brl(v)); fecharModal(); tetoModal(); } }, false);
+    salvar:()=>{ const v=parseNum(mv('tVal')); if(!(v>=0)){ toast('Informe o valor do teto.'); return; } S.cfg.teto=Object.assign({},S.cfg.teto||{},{valor:v}); salvarDoc('geral'); toast('Teto mensal: '+brl(v)); fecharModal(); if(view==='config') render(); tetoModal(); } }, false);
   $('#sheet').classList.add('lg'); }
-$('#btnTeto').addEventListener('click',()=>{ F.tetoMes=hoje().slice(0,7); tetoModal(); });
-{ let _vw=null; const _rT=render; render=function(){ const mesma=_vw===view, p=mesma?[...document.querySelectorAll('#view .tscroll')].map(e=>[e.scrollTop,e.scrollLeft]):[]; _rT(); atualizarTeto(); _vw=view; if(mesma) document.querySelectorAll('#view .tscroll').forEach((e,i)=>{ const t=p[i]; if(t){ e.scrollTop=t[0]; e.scrollLeft=t[1]; } }); }; }
+ACT.teto=()=>{ F.tetoMes=hoje().slice(0,7); tetoModal(); };
+{ let _vw=null; const _rT=render; render=function(){ const mesma=_vw===view, p=mesma?[...document.querySelectorAll('#view .tscroll')].map(e=>[e.scrollTop,e.scrollLeft]):[]; _rT(); _vw=view; if(mesma) document.querySelectorAll('#view .tscroll').forEach((e,i)=>{ const t=p[i]; if(t){ e.scrollTop=t[0]; e.scrollLeft=t[1]; } }); }; }
 
 window.ERPTruckcar={S, dreLinhas, SECOES, go, get usr(){ return USR; }};
 })();
